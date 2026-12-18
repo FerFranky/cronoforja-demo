@@ -145,12 +145,12 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 function fmt(n) {
   if (n == null || isNaN(n)) return '0';
   const a = Math.abs(n);
+  if (Number.isInteger(n) && a < 1e4) return String(n);
   if (a >= 1e6) return (n / 1e6).toFixed(2) + ' M';
   if (a >= 1e4) return (n / 1e3).toFixed(1) + ' k';
   if (a >= 100) return Math.floor(n).toString();
   if (a >= 10) return n.toFixed(1);
   if (a === 0) return '0';
-  if (Number.isInteger(n)) return String(n);
   return n.toFixed(a < 1 ? 2 : 1);
 }
 const fmtR = n => (n >= 0 ? '+' : '−') + fmt(Math.abs(n)) + '/s';
@@ -223,7 +223,7 @@ const TBY = Object.fromEntries(TECH.map(t => [t.id, t]));
 const ERAS = ['Piedra', 'Barro', 'Bronce', 'Hierro'];
 
 const CHARS = {
-  nayeli: { n: 'Nayeli', r: 'líder del Ojo', sp: 24, hint: '', lv: ['+10 % de producción en el Ojo', 'La gente llega el doble de rápido', 'Cada asentamiento nuevo empieza con 4 habitantes más'] },
+  nayeli: { n: 'Nayeli', r: 'líder del Ojo', sp: 24, hint: '', lv: ['+10 % de producción en el Ojo', 'La gente llega el doble de rápido', 'Fundadora: cada asentamiento nuevo arranca con 10 habitantes'] },
   remedios: { n: 'Doña Remedios', r: 'curandera', sp: 30, hint: 'Llega con la primera fiebre.', lv: ['La fiebre dura menos y enferma a menos gente', 'Hervir el agua no cuesta nada', 'Nadie muere de fiebre'] },
   tobias: { n: 'Tobías Cal', r: 'maestro constructor', sp: 31, hint: 'Aparece cuando un asentamiento llega a Aldea.', lv: ['Edificios 15 % más baratos', 'Los incendios destruyen la mitad', 'Almacenes y granero 50 % más grandes'] },
   itzel: { n: 'Itzel Rumbo', r: 'cartógrafa', sp: 29, hint: 'Está en alguna ruina lejana.', lv: ['Exploradores despejan 1 hexágono más', 'Explorar es 40 % más rápido y barato', 'Ves yacimientos a través de la Bruma cerca de tus asentamientos'] },
@@ -245,6 +245,7 @@ const PERKS = {
   rutas: { n: 'Rutas conocidas', d: 'El primer puesto de cada mundo es gratis.', max: 1, cost: () => 2 },
   oficios: { n: 'Oficios heredados', d: 'Los oficios nuevos empiezan como Oficial.', max: 1, cost: () => 3 },
   biblioteca: { n: 'Biblioteca de Ecos', d: 'Conservas 25 % de los Ecos al plegar.', max: 1, cost: () => 2 },
+  fundadores: { n: 'Fundadores', d: 'Los perfiles de fundación y los planos cuestan la mitad.', max: 1, cost: () => 3 },
   prisa: { n: 'Prisa de la historia', d: 'Lo que ya investigaste en otro mundo cuesta 30 % menos.', max: 1, cost: () => 3 },
 };
 const LORE = [
@@ -515,15 +516,53 @@ function canFound(i) {
   if (d > foundRange()) return `Muy lejos: los colonos caminan hasta ${foundRange()} hexágonos.`;
   return null;
 }
-function found(i) {
-  if (canFound(i)) return;
-  const c = foundCost(); if (!canPay(c)) return;
-  pay(c);
-  const id = R.nextId++, name = NAMES[R.setts.length % NAMES.length];
-  R.setts.push(newSett(id, i, name, 3 + (charOn('nayeli', 3) ? 4 : 0)));
-  reroute(); seenDirty = true; R.sel.sett = id;
-  log(`Fundaste ${name}.`, 'g'); floatAt(i, name, '#9fe0c8'); render(true);
+// Perfiles de fundación: los colonos salen con un "kit" de edificios ya armado.
+const PERFILES = {
+  basico: { n: 'Campamento', req: 'campamento', b: { choza: 1, recolectores: 1 }, d: 'Lo mínimo: una choza y recolectores.' },
+  lenero: { n: 'Campamento leñero', req: 'campamento', b: { choza: 2, recolectores: 1, lenadores: 1 }, d: 'Llega con leñadores para construir solo.' },
+  taller: { n: 'Taller de talla', req: 'talla', b: { choza: 2, recolectores: 1, lenadores: 1, taller: 1 }, d: 'Hace herramientas desde el primer día. Ponlo junto a obsidiana.' },
+  granja: { n: 'Granja', req: 'agricultura', b: { choza: 3, recolectores: 1, lenadores: 1, campo: 1 }, d: 'Comida de sobra para crecer rápido.' },
+  alfarera: { n: 'Villa alfarera', req: 'alfareria', b: { choza: 3, recolectores: 1, lenadores: 1, alfar: 1, pozo: 1 }, d: 'Vasijas para las aldeas. Ponla junto a arcilla.' },
+  minera: { n: 'Campamento minero', req: 'fundicion', b: { choza: 3, recolectores: 1, lenadores: 2, hornoCobre: 1 }, d: 'Horno de cobre listo. Ponlo junto a las montañas.' },
+  fundidora: { n: 'Fundidora', req: 'bronce', b: { choza: 3, recolectores: 1, lenadores: 2, fundicion: 1 }, d: 'Bronce desde el primer día, cerca del cobre y el estaño.' },
+};
+const perfilB = pid => pid === 'plano' ? (M.plan && M.plan.b) : PERFILES[pid] && PERFILES[pid].b;
+const perfilOk = pid => pid === 'plano' ? !!(M.plan && has('campamento')) : !!PERFILES[pid] && has('campamento') && has(PERFILES[pid].req);
+// Precio del kit: cada edificio extra al 60 % de su costo base (30 % con Fundadores).
+function kitCost(b) {
+  const f = M.perks.fundadores ? .3 : .6, c = {};
+  for (const k in b) { const extra = b[k] - (k === 'choza' || k === 'recolectores' ? 1 : 0); if (extra <= 0 || !BLD[k] || (BLD[k].req && !has(BLD[k].req))) continue; for (const r in BLD[k].cost) c[r] = (c[r] || 0) + BLD[k].cost[r] * extra * f; }
+  for (const r in c) c[r] = Math.ceil(c[r]);
+  return c;
 }
+function foundCostP(pid) { const c = foundCost(), k = kitCost(perfilB(pid) || {}); for (const r in k) c[r] = (c[r] || 0) + k[r]; return c; }
+function found(i, pid = 'basico') {
+  if (canFound(i) || !perfilOk(pid)) return;
+  const c = foundCostP(pid); if (!canPay(c)) return;
+  pay(c);
+  const b = Object.assign({}, perfilB(pid));
+  for (const k in b) if (!BLD[k] || (BLD[k].req && !has(BLD[k].req))) delete b[k];
+  b.choza = clamp(b.choza || 1, 1, HUTMAX[0]); if (!b.recolectores) b.recolectores = 1;
+  const id = R.nextId++, name = NAMES[R.setts.length % NAMES.length];
+  let pop = Math.min(2 + b.choza * 4, 1 + b.choza * 2);
+  if (charOn('nayeli', 3)) pop = Math.max(pop, 10);
+  const s = newSett(id, i, name, pop); s.b = b;
+  if (M.perks.oficios) for (const k in b) if (BLD[k].jobs) s.xp[k] = 240 * b[k];
+  R.setts.push(s);
+  reroute(); seenDirty = true; R.sel.sett = id;
+  const pn = pid === 'plano' ? 'tu plano' : PERFILES[pid].n.toLowerCase();
+  log(`Fundaste ${name} (${pn}).`, 'g'); floatAt(i, name, '#9fe0c8'); render(true);
+}
+// Plano propio: copia los edificios de un asentamiento para fundar otros iguales. Se recuerda entre Pliegues.
+function savePlan(sid) {
+  const s = sett(sid); if (!s || !has('escritura')) return;
+  const b = {};
+  for (const k in s.b) if (s.b[k] > 0 && k !== 'almacen' && k !== 'mercado' && k !== 'escuela') b[k] = BLD[k].one ? 1 : s.b[k];
+  b.choza = Math.min(b.choza || 1, HUTMAX[0]);
+  M.plan = { from: s.name, b }; saveMeta();
+  log(`Guardaste el plano de ${s.name}: los asentamientos nuevos pueden fundarse iguales.`, 'g'); flash('Plano guardado'); render(true);
+}
+const planTxt = b => Object.entries(b).map(([k, v]) => { const n = BLD[k].n.toLowerCase(); return BLD[k].one || v === 1 ? n : v + ' ' + (n.endsWith('s') ? n : n + 's'); }).join(', ');
 const digCost = () => R.stats.ruins > 0 ? { comida: 20, herramientas: 3 } : { comida: 20 };
 function dig(i) {
   const k = W.cells[i];
@@ -1006,7 +1045,7 @@ function setTab(t) { tab = t; document.querySelectorAll('.tab').forEach(b => b.s
 function panelSig() {
   return JSON.stringify([tab, R.sel, Object.keys(R.techs).length, R.setts.map(x => [x.id, x.pop, x.tier, x.b, x.paused, x.sick > 0]), R.posts.map(p => [p.cell, p.lvl, p.from]),
     R.explorers.length, R.digs.length, R.relics.length, R.met, M.chars, R.stats.ruins, M.mem, M.perks, M.int, tab === 'chron' ? R.log.length : 0, canFold(),
-    tab === 'map' ? R.explored.length + R.eraBonus * 1000 : 0, R.freePost, R.confirmReset, R.eraDone]);
+    tab === 'map' ? R.explored.length + R.eraBonus * 1000 : 0, R.freePost, M.plan && M.plan.from, R.confirmReset, R.eraDone]);
 }
 function render(force) {
   const sig = panelSig();
@@ -1027,7 +1066,8 @@ function pSett() {
     <div>Ideas<b data-live="${L(() => fmtR(s.ideaRate || 0))}"></b></div>
     <div>Producción<b data-live="${L(() => '×' + (s.mult || 1).toFixed(2))}"></b></div></div>
     <p data-live="${L(() => s.sick ? `${s.sick} enfermos no trabajan.` : s.starve > 0 ? 'No hay comida: la gente empieza a irse.' : s.pop >= housing(s) ? 'Sin vivienda libre: construye chozas para crecer.' : 'La gente llega sola si hay comida y techo.')}"></p>
-    <div class="row"><button class="btn sm" data-act="manual" data-arg="${s.id}">Recolectar a mano</button><span class="cost">o haz clic otra vez sobre el asentamiento en el mapa</span></div></div>`;
+    <div class="row"><button class="btn sm" data-act="manual" data-arg="${s.id}">Recolectar a mano</button><span class="cost">o haz clic otra vez sobre el asentamiento en el mapa</span></div>
+    ${has('escritura') ? `<div class="row"><button class="btn sm" data-act="plan" data-arg="${s.id}">Guardar como plano</button><span class="cost">${M.plan ? `Plano actual: copia de ${esc(M.plan.from)}. ` : ''}Los asentamientos nuevos podrán fundarse con estos edificios. Se recuerda entre Pliegues.</span></div>` : ''}</div>`;
   const needs = Object.keys(T.needs), nx = TIERS[s.tier + 1];
   h += `<div class="sec">Necesidades</div><div class="card">`;
   h += needs.length ? `<p>Cubiertas: <b data-live="${L(() => Math.round(s.sat * 100) + ' %')}"></b>. Con más necesidades cubiertas hay más producción e ideas.</p>` + needs.map(r => `<div class="status" data-live="${L(() => (R.res[r] || 0) > .3 ? `✔ ${RES[r].n}` : `✘ Falta ${RES[r].n.toLowerCase()}`)}"></div>`).join('') : '<p>Los Clanes solo piden comida.</p>';
@@ -1078,7 +1118,17 @@ function pMap() {
     }
     if (sv && !S2 && !p && k.b !== 'mar') {
       const why = canFound(i);
-      if (!why) { const c = foundCost(); h += `<div class="row"><button class="btn sm" data-act="found" data-arg="${i}" data-cost='${JSON.stringify(c)}'>Fundar asentamiento aquí</button><span class="cost">${costStr(c)}</span></div>`; }
+      if (!why) {
+        h += `<div class="sec">Fundar aquí: elige el perfil de los colonos</div>`;
+        const ids = Object.keys(PERFILES).filter(perfilOk);
+        if (perfilOk('plano')) ids.push('plano');
+        for (const pid of ids) {
+          const c = foundCostP(pid), P = PERFILES[pid], b = perfilB(pid);
+          h += `<div class="card"><h3>${pid === 'plano' ? 'Tu plano' : P.n}<small>${pid === 'plano' ? 'copia de ' + esc(M.plan.from) : ''}</small></h3><p>${P ? P.d + ' ' : ''}Llega con: ${planTxt(b)}.</p><div class="row"><button class="btn sm pri" data-act="found" data-arg="${i}" data-p="${pid}" data-cost='${JSON.stringify(c)}'>Fundar</button><span class="cost">${costStr(c)}</span></div></div>`;
+        }
+        const next = Object.values(PERFILES).find(P => !has(P.req));
+        h += `<p class="cost">${next ? `Investiga ${TBY[next.req].n} para desbloquear el perfil «${next.n}».` : ''}${!has('escritura') ? ' Con Escritura puedes guardar un asentamiento como plano y fundar copias.' : ''}</p>`;
+      }
       else if (has('campamento')) h += `<p class="cost">Fundar aquí: ${why}</p>`;
     }
     h += `</div>`;
@@ -1211,7 +1261,8 @@ document.addEventListener('click', e => {
     case 'post': buildPost(+g); break;
     case 'upPost': upgradePost(+g); break;
     case 'dig': dig(+g); break;
-    case 'found': found(+g); break;
+    case 'found': found(+g, b.dataset.p); break;
+    case 'plan': savePlan(+g); break;
     case 'selCell': R.sel.cell = +g; render(true); break;
     case 'tech': research(g); break;
     case 'upChar': { const lv = M.chars[g] || 1; if (lv >= 3) break; const c = { ecos: [0, 0, 4, 9][lv + 1] }; if (!canPay(c)) break; pay(c); M.chars[g] = lv + 1; log(`${CHARS[g].n} sube a nivel ${lv + 1}.`, 'g'); saveMeta(); render(true); break; }
