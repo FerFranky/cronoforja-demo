@@ -363,7 +363,9 @@ const hasRelic = r => R.relics.includes(r);
 const charOn = (id, l = 1) => !!R.met[id] && (M.chars[id] || 1) >= l && !((R.away[id] || 0) > R.t);
 const INT = () => INTS[M.int] || INTS.normal;
 const sett = id => R.setts.find(s => s.id === id);
-const HUTMAX = [5, 9, 14], RESERVE = 0;
+// Reserva para obras: los talleres solo usan lo que sobra de esto, para que siempre se pueda construir.
+const HUTMAX = [5, 9, 14], RESERVA = { obsidiana: 30, arcilla: 25, cobre: 20, madera: 20 };
+const reserva = r => RESERVA[r] || 0;
 const housing = s => 2 + (s.b.choza || 0) * (4 + s.tier);
 const gMult = () => 1 + .1 * (M.perks.manos || 0);
 function capOf(r) {
@@ -388,7 +390,7 @@ const pay = c => { for (const k in c) R.res[k] -= c[k]; };
 const SRC = {
   comida: 'Recolectores, cazadero o campos; también recolectando a mano en el Ojo.',
   madera: 'Leñadores en el asentamiento, o un puesto sobre un bosque.',
-  obsidiana: 'Un puesto sobre obsidiana (punto morado, cerca de volcanes). Requiere Senderos. Si el taller de talla se la gasta toda, páusalo un rato.',
+  obsidiana: 'Un puesto sobre obsidiana (punto morado, cerca de volcanes). Requiere Senderos. Los talleres guardan 30 para construir.',
   herramientas: 'Taller de talla (investiga Talla de obsidiana): convierte obsidiana y madera en herramientas. Más adelante, el horno de cobre.',
   arcilla: 'Un puesto sobre arcilla (punto café). Requiere Alfarería.',
   vasijas: 'Alfar: convierte arcilla en vasijas. Requiere Alfarería.',
@@ -439,7 +441,7 @@ function bStatus(s, k) {
   if (s.paused[k]) return 'en pausa';
   const w = (s.w && s.w[k]) || 0, want = (s.b[k] || 0) * B.jobs;
   if (w < want) return 'faltan trabajadores';
-  if (s.short && s.short[k]) return `falta ${RES[s.short[k]].n.toLowerCase()} (${SRC[s.short[k]]})`;
+  if (s.short && s.short[k]) { const r = s.short[k], q = R.res[r] || 0; return q > 0 && q <= reserva(r) + .5 ? `esperando: se guardan ${reserva(r)} de ${RES[r].n.toLowerCase()} para construir` : `falta ${RES[r].n.toLowerCase()} (${SRC[r]})`; }
   if (B.out && Object.keys(B.out).every(r => !RES[r].nocap && (R.res[r] || 0) >= capOf(r) * .97)) return 'almacén lleno: en pausa';
   return 'trabajando';
 }
@@ -757,9 +759,9 @@ function stepSett(s, dt, G) {
     if (B.inp) {
       const im = metal && charOn('bruno', 2) ? .75 : 1;
       let ratio = 1;
-      for (const r in B.inp) { const need = B.inp[r] * f * dt * im; if (need > 0) ratio = Math.min(ratio, Math.max(0, (R.res[r] || 0) - RESERVE) / need); }
+      for (const r in B.inp) { const need = B.inp[r] * f * dt * im; if (need > 0) ratio = Math.min(ratio, Math.max(0, (R.res[r] || 0) - reserva(r)) / need); }
       ratio = clamp(ratio, 0, 1);
-      if (ratio < .999) for (const r in B.inp) if ((R.res[r] || 0) - RESERVE < B.inp[r] * f * dt * im) { s.short[k] = r; break; }
+      if (ratio < .999) for (const r in B.inp) if ((R.res[r] || 0) - reserva(r) < B.inp[r] * f * dt * im) { s.short[k] = r; break; }
       for (const r in B.inp) R.res[r] = Math.max(0, (R.res[r] || 0) - B.inp[r] * f * dt * im * ratio);
       f *= ratio;
     }
