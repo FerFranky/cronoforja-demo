@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronoforja · Demo jugable</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1c17;--deep:#0a1511;--panel:#172b23;--line:#27443a;--ink:#ede5d0;--muted:#aab09d;--fire:#ff9440;--fire2:#ffc56b;--bad:#ff6b5a;--ok:#8fe3a0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--fire)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.pri{background:var(--fire);color:#1b120a;border-color:var(--fire);font-weight:700}
+button.on{background:var(--fire);color:#1b120a;border-color:var(--fire);font-weight:700}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--deep);border-bottom:1px solid var(--line)}
+.top h1{font-size:26px}
+.era{color:var(--fire2);font-family:Georgia,serif;font-size:17px}
+.ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ctl span{color:var(--muted);font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;padding:14px;max-width:1500px;margin:0 auto}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.res{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap}
+.chip small{color:var(--muted);margin-left:4px}
+.chip small.pos{color:var(--ok)}.chip small.neg{color:var(--bad)}
+.stage{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#070b18;position:relative}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-ratio:16/9}
+.goal{margin:10px 0;padding:10px 14px;border:1px solid var(--fire);border-radius:12px;background:rgba(255,148,64,.08)}
+.goal b{color:var(--fire2)}
+.heat{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:14px;background:var(--panel);border-radius:14px;padding:14px;align-items:start}
+.big{font-family:Marcellus,Georgia,serif;font-size:56px;line-height:1;color:var(--fire)}
+.heat .sub{color:var(--muted);font-size:13px;margin-top:6px}
+.th{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.th i{display:block;height:10px;border-radius:5px;background:var(--deep);position:relative;overflow:hidden}
+.th i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--line)}
+.th.on i::after{background:var(--fire)}
+.th.on span:last-child{color:var(--fire);font-weight:700}
+.th.soon{opacity:.45}
+.log{margin-top:10px;font-size:13px;color:var(--muted);min-height:6.5em}
+.log div:first-child{color:var(--ink)}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{border-radius:999px}
+.pane{display:none}.pane.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.card .h{display:flex;justify-content:space-between;gap:8px}
+.card .h b{font-family:Georgia,serif;font-weight:400;font-size:17px}
+.card .d{margin:0;color:var(--muted);font-size:13px}
+.card .io{margin:0;font-size:13px}
+.card .io.low{color:var(--bad)}
+.card button{margin-top:auto}
+.card.done{opacity:.6}
+.sec{color:var(--fire);font-weight:700;font-size:13px;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.sec:first-child{margin-top:0}
+.hint{color:var(--muted);font-size:13px}
+.overlay{position:fixed;inset:0;background:rgba(5,10,8,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:20px;text-align:center}
+.overlay.on{display:flex}
+.overlay div{max-width:560px}
+.overlay h2{font-size:44px;color:var(--fire2);margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Cronoforja <span style="font-size:14px;color:var(--muted)">demo · Edad de Piedra → Cobre</span></h1></div>
+  <div class="era" id="era"></div>
+  <div class="ctl">
+    <span>Velocidad</span>
+    <button data-speed="1" class="on">×1</button><button data-speed="5">×5</button><button data-speed="20">×20</button>
+    <button id="btnReset" title="Borra el progreso">Reiniciar</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div>
+    <div class="res" id="res"></div>
+    <div class="stage"><canvas id="cv" width="320" height="180" style="cursor:pointer"></canvas></div>
+    <p class="hint" style="margin:6px 2px 0">🎮 Mueve al despertado con <b>WASD</b> o las <b>flechas</b>, o haz <b>clic en el mapa</b>. Junto a un recurso pulsa <b>E</b> / <b>Espacio</b> para recoger; si haces clic sobre un recurso, va y lo recoge solo.</p>
+    <div class="goal"><b>Objetivo:</b> <span id="goal"></span></div>
+    <div class="heat">
+      <div><div class="big" id="tOut">20°</div><div class="sub" id="tSub"></div></div>
+      <div id="thr"></div>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div>
+    <div class="tabs">
+      <button data-tab="hacer" class="on">Recolectar y fabricar</button>
+      <button data-tab="construir">Construir</button>
+      <button data-tab="investigar">Investigar</button>
+    </div>
+    <div class="pane on" id="p-hacer">
+      <div class="sec">A mano</div>
+      <div class="grid" id="manual"></div>
+      <p class="hint">Todo empieza con las manos: ramas, fibra y pedernal. Después lo hará tu gente.</p>
+    </div>
+    <div class="pane" id="p-construir">
+      <div class="sec">Fuegos (calientan el valle, consumen combustible)</div>
+      <div class="grid" id="b-fire"></div>
+      <div class="sec">Hogares</div>
+      <div class="grid" id="b-home"></div>
+      <div class="sec">Oficios (cada uno necesita un aldeano libre)</div>
+      <div class="grid" id="b-work"></div>
+      <p class="hint" id="popInfo"></p>
+    </div>
+    <div class="pane" id="p-investigar">
+      <div class="grid" id="techs"></div>
+      <p class="hint">Las ideas salen de las fogatas. Algunas tecnologías exigen haber alcanzado cierta temperatura.</p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="win"><div>
+  <h2>Era del Cobre completada</h2>
+  <p>Forjaste la primera herramienta de cobre. El valle entero arde de oficio: tu gente despertó, el calor superó los 1085° y la cadena de producción funciona.</p>
+  <p class="hint">Fin del demo. Siguiente: bronce, hierro y la carrera hacia los 1900° del silicio.</p>
+  <button class="pri" id="btnWinClose">Seguir jugando</button>
+</div></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ================= SPRITES (cambia aquí las rutas para sustituir el arte) ================= */
+const pad = n => String(n).padStart(4, '0');
+const T = n => `assets/town/${pad(n)}.png`;      // Kenney Tiny Town (CC0)
+const D = n => `assets/dungeon/${pad(n)}.png`;   // Kenney Tiny Dungeon (CC0)
+const SPR = {
+  grass: [T(0), T(1), T(1), T(1), T(2)],
+  dirt: T(25),
+  trees: [T(4), T(16), T(28), T(4), T(5)],
+  log: T(106),
+  roof: T(65), wall: T(73),
+  vine: T(17),
+  n_ramas: T(106), n_fibra: T(17), n_bayas: T(29), n_piedra: D(102), n_pedernal: D(101), n_arbol: T(4),
+  player: D(85),
+  folk: [D(86), D(88), D(96), D(97), D(98), D(99), D(100), D(87), D(109), D(111), D(112), D(124), D(84), D(120), D(121), D(122)],
+  furnace: D(55), kiln: D(56),
+  // iconos de edificio de oficio
+  w_lenador: T(129), w_forrajero: T(29), w_fibrero: T(17), w_ramero: T(106), w_cantero: D(102),
+  w_carbonera: T(105), w_pozo: T(12), w_alfarero: T(107), w_mina: D(101), w_fundidor: T(93),
+};
+const IMG = {};
+function loadAll() {
+  const urls = new Set();
+  Object.values(SPR).forEach(v => (Array.isArray(v) ? v : [v]).forEach(u => urls.add(u)));
+  return Promise.all([...urls].map(u => new Promise(res => {
+    const im = new Image(); im.onload = () => { IMG[u] = im; res(); }; im.onerror = () => res(); im.src = u;
+  })));
+}
+
+/* ================= DATOS ================= */
+const RES = {
+  ramas: ['🌿', 'Ramas'], piedra: ['🪨', 'Piedra'], fibra: ['🧶', 'Fibra'], bayas: ['🍒', 'Bayas'],
+  pedernal: ['🔶', 'Pedernal'], lena: ['🪵', 'Leña'], cuerda: ['🪢', 'Cuerda'], carbon: ['⚫', 'Carbón'],
+  arcilla: ['🟤', 'Arcilla'], ladrillo: ['🧱', 'Ladrillo'], mineral: ['🟢', 'Mineral'], cobre: ['🟠', 'Cobre'], ideas: ['💡', 'Ideas'],
+};
+const costStr = c => Object.entries(c).map(([r, q]) => `${fmt(q)}${RES[r][0]}`).join(' ');
+const fmt = n => n >= 100 ? Math.floor(n) : (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1));
+const rateStr = o => Object.entries(o).map(([r, q]) => `${q}${RES[r][0]}/s`).join(' ');
+
+const BLD = {
+  // fuegos
+  fogata:   { kind: 'fire', n: 'Fogata', cost: { lena: 4 }, g: 1.12, power: 8, cap: 450, burn: { lena: .08 }, ideas: .03, need: 'fuego', d: 'Calienta el valle y deja pensar. Atrae a las estatuas.' },
+  hoguera:  { kind: 'fire', n: 'Gran hoguera', cost: { lena: 20, piedra: 10 }, g: 1.12, power: 25, cap: 750, burn: { lena: .4 }, ideas: .08, tech: 'hogueras', d: 'Mucho más fuego, mucha más leña.' },
+  fundicion:{ kind: 'fire', n: 'Horno de fundición', cost: { ladrillo: 12, piedra: 20 }, g: 1.15, power: 60, cap: 1250, burn: { carbon: .3 }, ideas: 0, tech: 'metalurgia', d: 'Quema carbón y sube el techo a 1250°.' },
+  // hogares
+  choza:    { kind: 'home', n: 'Choza', cost: { lena: 10, cuerda: 2 }, g: 1.2, tech: 'chozas', d: 'Techo para 2 aldeanos más.' },
+  // oficios
+  ramero:   { kind: 'work', n: 'Recolector de ramas', cost: { fibra: 3 }, g: 1.1, out: { ramas: .5 }, tech: 'oficios', d: 'Junta ramas del suelo.' },
+  fibrero:  { kind: 'work', n: 'Recolector de fibra', cost: { ramas: 8 }, g: 1.1, out: { fibra: .3 }, tech: 'oficios', d: 'Arranca fibra de las plantas.' },
+  forrajero:{ kind: 'work', n: 'Forrajero', cost: { ramas: 8, fibra: 4 }, g: 1.1, out: { bayas: .6 }, tech: 'oficios', d: 'Alimenta a la aldea.' },
+  lenador:  { kind: 'work', n: 'Leñador', cost: { lena: 6, cuerda: 1 }, g: 1.12, out: { lena: .5 }, tech: 'oficios', d: 'Tala sin parar.' },
+  cantero:  { kind: 'work', n: 'Cantero', cost: { lena: 8, cuerda: 1 }, g: 1.12, out: { piedra: .3 }, tech: 'oficios', d: 'Pica piedra.' },
+  carbonera:{ kind: 'work', n: 'Carbonera', cost: { lena: 10, piedra: 6 }, g: 1.12, in: { lena: .4 }, out: { carbon: .25 }, tech: 'carbon', d: 'Convierte leña en carbón vegetal.' },
+  pozo:     { kind: 'work', n: 'Pozo de arcilla', cost: { lena: 10, piedra: 8 }, g: 1.12, out: { arcilla: .3 }, tech: 'arcilla', d: 'Saca arcilla del barro.' },
+  alfarero: { kind: 'work', n: 'Horno alfarero', cost: { piedra: 15, lena: 10 }, g: 1.15, in: { arcilla: .4, lena: .2 }, out: { ladrillo: .2 }, needT: 500, tech: 'ceramica', d: 'Cuece ladrillos. Exige 500°.' },
+  mina:     { kind: 'work', n: 'Mina de cobre', cost: { lena: 20, piedra: 15, cuerda: 2 }, g: 1.12, out: { mineral: .3 }, tech: 'mineria', d: 'Extrae mineral verde.' },
+  fundidor: { kind: 'work', n: 'Fundidor de cobre', cost: { ladrillo: 8, piedra: 10 }, g: 1.15, in: { mineral: .4, carbon: .2 }, out: { cobre: .2 }, needT: 1085, tech: 'metalurgia', d: 'Funde cobre. Exige 1085°.' },
+};
+const FIRES = Object.keys(BLD).filter(k => BLD[k].kind === 'fire');
+const WORKS = Object.keys(BLD).filter(k => BLD[k].kind === 'work');
+
+const TECHS = [
+  { id: 'chozas', n: 'Chozas', cost: { ideas: 2 }, d: 'Techos de ramas: más aldeanos caben en el valle.' },
+  { id: 'oficios', n: 'Oficios', cost: { ideas: 4 }, d: 'Los aldeanos pueden trabajar solos: ramas, fibra, bayas, leña y piedra.' },
+  { id: 'hogueras', n: 'Grandes hogueras', cost: { ideas: 8 }, d: 'Pilas de leña y piedra: más potencia y techo de 750°.' },
+  { id: 'carbon', n: 'Carbón vegetal', cost: { ideas: 12 }, temp: 200, d: 'Quemar leña sin llama. Exige haber llegado a 200°.' },
+  { id: 'arcilla', n: 'Pozos de arcilla', cost: { ideas: 15 }, temp: 200, d: 'El barro se puede moldear.' },
+  { id: 'ceramica', n: 'Cerámica', cost: { ideas: 20 }, temp: 500, after: 'arcilla', d: 'Cocer barro a 500° da ladrillos. Exige haber llegado a 500°.' },
+  { id: 'mineria', n: 'Minería', cost: { ideas: 25, cuerda: 3 }, temp: 500, after: 'oficios', d: 'Picos y tiros: sacar mineral de cobre de la roca.' },
+  { id: 'metalurgia', n: 'Metalurgia', cost: { ideas: 30, ladrillo: 5 }, temp: 500, after: 'ceramica', d: 'Hornos de fundición y fundidores. Con ellos se llega a 1250°.' },
+  { id: 'fuelle', n: 'Fuelle', cost: { ideas: 40, cuerda: 6 }, after: 'metalurgia', d: 'Aire a presión: +250° al techo de todos tus hornos.' },
+  { id: 'final', n: 'Herramienta de cobre', cost: { ideas: 20, cobre: 10 }, tempNow: 1085, after: 'metalurgia', d: 'Forja la primera herramienta de cobre. Debes mantener 1085° ahora mismo. Meta del demo.' },
+];
+const TH = [['Carbón vegetal', 200], ['Cerámica', 500], ['Cobre', 1085], ['Hierro', 1250, 1], ['Silicio', 1900, 1], ['Núcleo crónico', 2800, 1]];
+
+/* ================= ESTADO ================= */
+const KEY = 'cronoforja-demo-v1';
+function fresh() {
+  const res = {}; Object.keys(RES).forEach(r => res[r] = 0);
+  const b = {}; Object.keys(BLD).forEach(k => b[k] = 0);
+  return { res, b, techs: {}, flags: {}, pop: 0, T: 20, maxT: 20, t: 0, awake: 0, eff: {}, power: 0, cap: 0, target: 20, hunger: 1, seen: {}, logs: [], won: false };
+}
+let S = fresh();
+let speed = 1;
+const rates = {};
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.res) { S = Object.assign(fresh(), s); Object.keys(RES).forEach(r => S.res[r] = S.res[r] || 0); Object.keys(BLD).forEach(k => S.b[k] = S.b[k] || 0); } } catch (e) {}
+}
+function log(msg) { S.logs.unshift(msg); S.logs.length = Math.min(S.logs.length, 6); }
+
+/* ================= LÓGICA ================= */
+const workersUsed = () => WORKS.reduce((a, k) => a + S.b[k], 0);
+const freeFolk = () => S.pop - workersUsed();
+const MAXPOP = 16;
+const popCap = () => Math.min(MAXPOP, 2 + 2 * S.b.choza);
+const costOf = id => { const d = BLD[id], n = S.b[id], o = {}; for (const [r, q] of Object.entries(d.cost)) o[r] = Math.ceil(q * Math.pow(d.g, n)); return o; };
+const canPay = c => Object.entries(c).every(([r, q]) => S.res[r] >= q - 1e-9);
+const pay = c => Object.entries(c).forEach(([r, q]) => S.res[r] -= q);
+const unlocked = id => { const d = BLD[id]; return (!d.tech || S.techs[d.tech]) && (!d.need || S.flags[d.need]); };
+function add(r, q) { S.res[r] += q; S.seen[r] = 1; }
+
+function step(dt) {
+  S.t += dt;
+  const before = { ...S.res };
+  // hambre
+  if (S.pop > 0) S.res.bayas = Math.max(0, S.res.bayas - S.pop * .03 * dt);
+  S.hunger = (S.pop > 0 && S.res.bayas <= 0) ? .4 : 1;
+  // fuegos
+  let p = 0, cap = 0;
+  for (const id of FIRES) {
+    const n = S.b[id], d = BLD[id]; if (!n) { S.eff[id] = 1; continue; }
+    let eff = 1;
+    for (const [r, q] of Object.entries(d.burn)) { const need = n * q * dt; if (need > 0) eff = Math.min(eff, S.res[r] / need); }
+    eff = clamp(eff, 0, 1);
+    for (const [r, q] of Object.entries(d.burn)) S.res[r] = Math.max(0, S.res[r] - n * q * dt * eff);
+    S.eff[id] = eff; p += n * d.power * eff; if (eff > .3) cap = Math.max(cap, d.cap);
+    S.res.ideas += n * d.ideas * dt * eff;
+  }
+  if (cap > 0 && S.techs.fuelle) cap += 250;
+  S.power = p; S.cap = cap;
+  S.target = cap ? 20 + (cap - 20) * (1 - Math.exp(-p / 100)) : 20;
+  S.T += (S.target - S.T) * (1 - Math.exp(-dt / 6));
+  if (S.T > S.maxT) { const old = S.maxT; S.maxT = S.T; for (const [n, v, soon] of TH) if (!soon && old < v && S.maxT >= v) log(`🔥 ¡${v}°! ${n}.`); }
+  // oficios
+  for (const id of WORKS) {
+    const n = S.b[id], d = BLD[id]; if (!n) { S.eff[id] = 1; continue; }
+    let f = S.hunger;
+    if (d.needT && S.T < d.needT) f = 0;
+    let ratio = 1;
+    if (d.in) for (const [r, q] of Object.entries(d.in)) ratio = Math.min(ratio, S.res[r] / (n * q * dt));
+    ratio = clamp(ratio, 0, 1); f *= ratio;
+    if (d.in) for (const [r, q] of Object.entries(d.in)) S.res[r] = Math.max(0, S.res[r] - n * q * dt * f);
+    for (const [r, q] of Object.entries(d.out)) { S.res[r] += n * q * dt * f; if (f > 0) S.seen[r] = 1; }
+    S.eff[id] = (d.needT && S.T < d.needT) ? 0 : ratio * S.hunger;
+  }
+  // despertar estatuas
+  if (S.b.fogata > 0 && S.pop < popCap()) {
+    S.awake += dt;
+    if (S.awake >= 15) { S.awake = 0; S.pop++; spawnFolk(S.pop - 1); log('🗿 Una estatua despierta y se une a la aldea.'); }
+  } else S.awake = 0;
+  for (const r in S.res) { if (S.res[r] > 0) S.seen[r] = 1; rates[r] = (rates[r] || 0) * .97 + ((S.res[r] - before[r]) / dt) * .03; }
+}
+
+/* acciones manuales */
+const MAN = [
+  { id: 'ramas', t: '🌿 Recoger ramas', d: '+1 rama', run: () => add('ramas', 1) },
+  { id: 'piedra', t: '🪨 Recoger piedras', d: '+1 piedra', run: () => add('piedra', 1) },
+  { id: 'fibra', t: '🧶 Arrancar fibra', d: '+1 fibra', run: () => add('fibra', 1) },
+  { id: 'bayas', t: '🍒 Buscar bayas', d: '+1 baya', run: () => add('bayas', 1) },
+  { id: 'pedernal', t: '🔶 Buscar pedernal', d: '60% de hallar uno', run: () => { if (Math.random() < .6) add('pedernal', 1); else log('Solo piedras comunes…'); } },
+  { id: 'cuerda', t: '🪢 Trenzar cuerda', d: '3 fibra → 1 cuerda', cost: { fibra: 3 }, run: () => { add('cuerda', 1); } },
+  { id: 'fuego', t: '🔥 Encender el primer fuego', d: '1 pedernal + 5 ramas. Desbloquea fogatas.', cost: { pedernal: 1, ramas: 5 }, once: 'fuego', pri: 1, run: () => { S.flags.fuego = 1; log('🔥 Chispa. El fuego prende. Ya puedes construir fogatas.'); } },
+  { id: 'hacha', t: '🪓 Hacha de piedra', d: '2 pedernal + 3 ramas + 1 cuerda', cost: { pedernal: 2, ramas: 3, cuerda: 1 }, once: 'hacha', pri: 1, run: () => { S.flags.hacha = 1; log('🪓 Hacha lista. Puedes talar leña.'); } },
+  { id: 'talar', t: '🪵 Talar leña', d: '+1 leña (necesita hacha)', need: 'hacha', run: () => add('lena', 1) },
+  { id: 'observar', t: '💡 Mirar el fuego', d: '+0.5 ideas (necesita un fuego)', need: 'fuego', run: () => add('ideas', .5) },
+];
+function doManual(id) {
+  const a = MAN.find(m => m.id === id);
+  if (a.need && !S.flags[a.need]) return;
+  if (a.once && S.flags[a.once]) return;
+  if (a.cost) { if (!canPay(a.cost)) return; pay(a.cost); }
+  a.run(); update();
+}
+function build(id) {
+  const d = BLD[id], c = costOf(id);
+  if (!unlocked(id) || !canPay(c)) return;
+  if (d.kind === 'work' && freeFolk() < 1) { log('⚠ Necesitas un aldeano libre.'); update(); return; }
+  pay(c); S.b[id]++; update();
+}
+function research(id) {
+  const t = TECHS.find(x => x.id === id);
+  if (S.techs[id] || !techAvail(t) || !canPay(t.cost)) return;
+  pay(t.cost); S.techs[id] = 1; log(`📜 Investigado: ${t.n}.`);
+  if (id === 'final') { S.won = true; $('win').classList.add('on'); }
+  update();
+}
+const techAvail = t => (!t.after || S.techs[t.after]) && (!t.temp || S.maxT >= t.temp) && (!t.tempNow || S.T >= t.tempNow);
+
+/* ================= UI ================= */
+const ui = { sig: '', cards: {} };
+function mkCard(id, name, desc, onclick) {
+  const c = document.createElement('div'); c.className = 'card'; c.dataset.id = id;
+  c.innerHTML = `<div class="h"><b>${name}</b><span class="cnt"></span></div><p class="d">${desc}</p><p class="io"></p><button></button>`;
+  c.querySelector('button').addEventListener('click', onclick);
+  return c;
+}
+function setT(el, v) { if (el.textContent !== v) el.textContent = v; }
+
+function renderLists() {
+  // lista de recursos y tarjetas dependen de lo desbloqueado
+  const sig = [Object.keys(S.seen).join(), Object.keys(S.techs).join(), S.flags.fuego, S.flags.hacha, Math.floor(S.maxT / 50), Math.floor(S.T / 50)].join('|');
+  if (sig === ui.sig) return; ui.sig = sig;
+  // manual
+  const man = $('manual'); man.innerHTML = '';
+  for (const a of MAN) {
+    if (a.once && S.flags[a.once]) continue;
+    if (a.need && !S.flags[a.need]) continue;
+    const c = mkCard('m' + a.id, a.t, a.d, () => doManual(a.id));
+    c.querySelector('.cnt').remove(); c.querySelector('.io').remove();
+    const b = c.querySelector('button'); b.textContent = a.cost ? `Hacer · ${costStr(a.cost)}` : 'Hacer'; if (a.pri) b.classList.add('pri');
+    b.dataset.cost = a.cost ? JSON.stringify(a.cost) : '';
+    man.appendChild(c);
+  }
+  // edificios
+  for (const [elId, kind] of [['b-fire', 'fire'], ['b-home', 'home'], ['b-work', 'work']]) {
+    const box = $(elId); box.innerHTML = '';
+    for (const id of Object.keys(BLD)) {
+      const d = BLD[id]; if (d.kind !== kind || !unlocked(id)) continue;
+      const c = mkCard('b' + id, d.n, d.d, () => build(id));
+      const io = [];
+      if (d.power) io.push(`🔥 +${d.power} potencia · techo ${d.cap}°`);
+      if (d.burn) io.push(`consume ${rateStr(d.burn)}`);
+      if (d.ideas) io.push(`💡 ${d.ideas}/s`);
+      if (d.in) io.push(`consume ${rateStr(d.in)}`);
+      if (d.out) io.push(`produce ${rateStr(d.out)}`);
+      if (d.needT) io.push(`needs ${d.needT}°`.replace('needs', 'requiere'));
+      c.querySelector('.io').dataset.base = io.join(' · ');
+      c.dataset.bid = id; box.appendChild(c);
+    }
+  }
+  // tecnologías
+  const tb = $('techs'); tb.innerHTML = '';
+  for (const t of TECHS) {
+    const c = mkCard('t' + t.id, t.n, t.d, () => research(t.id));
+    c.querySelector('.cnt').remove(); c.dataset.tid = t.id;
+    if (S.techs[t.id]) c.classList.add('done');
+    tb.appendChild(c);
+  }
+  // recursos
+  const rb = $('res'); rb.innerHTML = '';
+  for (const r of Object.keys(RES)) { if (!S.seen[r]) continue; const s = document.createElement('span'); s.className = 'chip'; s.dataset.r = r; s.innerHTML = `${RES[r][0]} <span class="v"></span><small></small>`; s.title = RES[r][1]; rb.appendChild(s); }
+}
+
+function update() {
+  renderLists();
+  $('era').textContent = S.maxT >= 1085 ? 'Era del Cobre' : S.maxT >= 200 ? 'Era del Barro' : 'Era de la Piedra';
+  document.querySelectorAll('#res .chip').forEach(ch => {
+    const r = ch.dataset.r, v = S.res[r], rt = rates[r] || 0;
+    setT(ch.querySelector('.v'), fmt(v));
+    const sm = ch.querySelector('small'); const txt = Math.abs(rt) < .005 ? '' : (rt > 0 ? '+' : '') + rt.toFixed(2) + '/s';
+    setT(sm, txt); sm.className = rt > .005 ? 'pos' : rt < -.005 ? 'neg' : '';
+  });
+  // manual
+  document.querySelectorAll('#manual .card').forEach(c => {
+    const b = c.querySelector('button'); const co = b.dataset.cost ? JSON.parse(b.dataset.cost) : null;
+    b.disabled = co ? !canPay(co) : false;
+  });
+  // edificios
+  document.querySelectorAll('[data-bid]').forEach(c => {
+    const id = c.dataset.bid, d = BLD[id], cost = costOf(id), b = c.querySelector('button');
+    setT(c.querySelector('.cnt'), '×' + S.b[id]);
+    const io = c.querySelector('.io');
+    let txt = io.dataset.base;
+    if (S.b[id] && (d.kind === 'work' || d.kind === 'fire')) { const e = Math.round((S.eff[id] ?? 1) * 100); txt += ` · rinde ${e}%`; io.classList.toggle('low', e < 70); } else io.classList.remove('low');
+    setT(io, txt);
+    setT(b, `Construir · ${costStr(cost)}`);
+    b.disabled = !canPay(cost) || (d.kind === 'work' && freeFolk() < 1);
+  });
+  $('popInfo').textContent = `Aldeanos: ${S.pop}/${popCap()} (libres: ${freeFolk()}) · Estatuas despertadas: ${S.pop}/16. Despiertan junto a las fogatas, una cada 15 s si hay techo.${S.hunger < 1 ? ' ⚠ ¡HAMBRE! Sin bayas todos rinden al 40%.' : ''}`;
+  // tecnologías
+  document.querySelectorAll('[data-tid]').forEach(c => {
+    const t = TECHS.find(x => x.id === c.dataset.tid), b = c.querySelector('button'), io = c.querySelector('.io');
+    const parts = [costStr(t.cost)]; if (t.temp) parts.push(`${t.temp}° alcanzados`); if (t.tempNow) parts.push(`mantener ${t.tempNow}°`); if (t.after) parts.push(`tras ${TECHS.find(x => x.id === t.after).n}`);
+    setT(io, parts.join(' · '));
+    if (S.techs[t.id]) { setT(b, 'Investigado ✓'); b.disabled = true; c.classList.add('done'); }
+    else { setT(b, 'Investigar'); b.disabled = !techAvail(t) || !canPay(t.cost); c.classList.remove('done'); }
+  });
+  // temperatura
+  setT($('tOut'), Math.round(S.T) + '°');
+  setT($('tSub'), `Potencia ${fmt(S.power)} · techo ${S.cap || '—'}° · objetivo ${Math.round(S.target)}°`);
+  const th = $('thr');
+  if (!th.children.length) th.innerHTML = TH.map(([n, v, soon]) => `<div class="th ${soon ? 'soon' : ''}"><span>${n}</span><i></i><span>${v}°</span></div>`).join('');
+  [...th.children].forEach((row, i) => { const v = TH[i][1]; row.classList.toggle('on', S.T >= v); row.querySelector('i').style.setProperty('--w', Math.min(100, S.T / v * 100) + '%'); });
+  // log y objetivo
+  const lg = $('log'); const html = S.logs.map(l => `<div>${l}</div>`).join(''); if (lg.innerHTML !== html) lg.innerHTML = html;
+  setT($('goal'), objective());
+}
+function objective() {
+  const b = S.b, r = S.res, t = S.techs;
+  const chain = [
+    [S.flags.fuego, 'Recoge ramas y busca pedernal (60% de acierto). Con 1 pedernal y 5 ramas enciendes el primer fuego.'],
+    [S.flags.hacha, 'Trenza cuerda (3 fibra) y fabrica un hacha de piedra: 2 pedernal, 3 ramas, 1 cuerda.'],
+    [b.fogata >= 3, 'Tala leña y construye 3 fogatas. Calientan el valle y despiertan estatuas.'],
+    [t.oficios, 'Mira el fuego y espera ideas: investiga Oficios para que los aldeanos trabajen por ti.'],
+    [b.lenador >= 2, 'Construye 2 leñadores (necesitan aldeano libre y cuerda). La leña alimenta todo el fuego.'],
+    [b.forrajero >= 1, 'Pon un forrajero: tu aldea come bayas y sin ellas rinde al 40%.'],
+    [S.maxT >= 200, 'Llena el valle de fogatas y mantén la leña hasta llegar a 200°. Construye chozas si faltan aldeanos.'],
+    [t.carbon && b.carbonera >= 1, 'A 200° se desbloquea el Carbón vegetal: investígalo y levanta una carbonera.'],
+    [t.hogueras && b.hoguera >= 2, 'Investiga Grandes hogueras y construye 2 (más potencia, más leña).'],
+    [S.maxT >= 500, 'Sigue creciendo el fuego hasta 500° (techo de las hogueras: 750°).'],
+    [t.arcilla && b.pozo >= 1, 'Investiga Pozos de arcilla y construye un pozo.'],
+    [t.ceramica && b.alfarero >= 1, 'Con 500° investiga Cerámica y construye un horno alfarero para hacer ladrillos.'],
+    [t.metalurgia, 'Junta ladrillos (5) e investiga Metalurgia (30 ideas).'],
+    [b.fundicion >= 1, 'Construye un Horno de fundición (12 ladrillos): quema carbón y sube el techo a 1250°.'],
+    [t.mineria && b.mina >= 1, 'Investiga Minería y abre una mina de cobre.'],
+    [S.maxT >= 1085, 'Más hornos de fundición y mucho carbón: necesitas 1085° para fundir cobre. (El Fuelle da +250° de techo.)'],
+    [b.fundidor >= 1, 'Construye un fundidor de cobre (8 ladrillos).'],
+    [S.won || r.cobre >= 10, 'Acumula 10 de cobre mientras mantienes 1085°.'],
+    [S.won, 'Investiga «Herramienta de cobre» manteniendo 1085° para terminar el demo.'],
+  ];
+  for (const [done, txt] of chain) if (!done) return txt;
+  return '¡Demo completado! Sigue jugando o reinicia.';
+}
+
+/* ================= ESCENA ================= */
+const cv = $('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+const W = 320, H = 180;
+const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+const light = document.createElement('canvas'); light.width = W; light.height = H;
+let rngS = 7; const rnd = () => (rngS = (rngS * 16807) % 2147483647) / 2147483647;
+const img = u => IMG[u];
+function drawS(c, u, x, y, o = {}) { const im = IMG[u]; if (!im) { c.fillStyle = o.fb || '#888'; c.fillRect(x + 3, y + 3, 10, 10); return; } if (o.gray != null) c.filter = `grayscale(${o.gray}) brightness(${o.br ?? 1})`; c.drawImage(im, Math.round(x), Math.round(y)); if (o.gray != null) c.filter = 'none'; }
+function buildBg() {
+  const c = bg.getContext('2d'); c.imageSmoothingEnabled = false;
+  for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) drawS(c, SPR.grass[Math.floor(rnd() * SPR.grass.length)], x, y);
+  for (let y = 96; y < 160; y += 16) for (let x = 8; x < 312; x += 16) drawS(c, SPR.dirt, x, y);
+  const trees = [];
+  for (let x = 0; x < W; x += 16) { trees.push([x, 0]); trees.push([x, 164]); }
+  for (let y = 16; y < 164; y += 16) { if (rnd() < .5) trees.push([0, y]); if (rnd() < .5) trees.push([304, y]); }
+  trees.forEach(([x, y]) => drawS(c, SPR.trees[Math.floor(rnd() * SPR.trees.length)], x, y));
+}
+const STAT = Array.from({ length: 16 }, (_, i) => ({ x: 12 + i * 19, y: 22 + (i % 2) * 8, spr: SPR.folk[i % SPR.folk.length] }));
+let folk = [];
+function spawnFolk(i) { const s = STAT[i]; folk[i] = { x: s.x, y: s.y, tx: s.x, ty: s.y, wait: 0, spr: s.spr, ph: Math.random() * 6 }; }
+function syncFolk() { folk = []; for (let i = 0; i < S.pop; i++) spawnFolk(i); }
+const ZONES = {
+  fogata: [16, 110, 8, 13, 13], hoguera: [128, 106, 5, 18, 17], fundicion: [128, 142, 4, 22, 14],
+  choza: [196, 38, 5, 22, 0],
+};
+const WORKZ = [228, 100, 5, 16, 15];
+const flameFns = [];
+function flame(c, x, y, s, t, seed, k) {
+  const f = (Math.sin(t * 9 + seed * 3.1) * .5 + .5), g = (Math.sin(t * 13 + seed * 1.7) * .5 + .5);
+  const h = (4 + f * 2.5) * s * k, w = (4 + g) * s * k;
+  c.fillStyle = '#e8481c'; c.fillRect(Math.round(x - w / 2), Math.round(y - h), Math.round(w), Math.round(h));
+  c.fillStyle = '#ff9a2a'; c.fillRect(Math.round(x - w / 2 + 1 * s), Math.round(y - h * .8), Math.round(w - 2 * s), Math.round(h * .8));
+  c.fillStyle = '#ffe27a'; c.fillRect(Math.round(x - w / 4), Math.round(y - h * .5), Math.max(1, Math.round(w / 2)), Math.round(h * .5));
+}
+const lights = [];
+function placeGrid(z, i) { const [x0, y0, cols, dx, dy] = z; return [x0 + (i % cols) * dx, y0 + Math.floor(i / cols) * dy]; }
+let tAnim = 0;
+/* ===== jugador: movimiento y recolección ===== */
+const P = { x: 152, y: 80, tx: null, ty: null, auto: null, cd: 0, moving: false, flip: false, near: null };
+const NODES = [
+  { k: 'ramas', act: 'ramas', res: 'ramas', em: '🌿', x: 22, y: 56 },
+  { k: 'fibra', act: 'fibra', res: 'fibra', em: '🧶', x: 52, y: 46 },
+  { k: 'bayas', act: 'bayas', res: 'bayas', em: '🍒', x: 84, y: 60 },
+  { k: 'piedra', act: 'piedra', res: 'piedra', em: '🪨', x: 116, y: 48 },
+  { k: 'pedernal', act: 'pedernal', res: 'pedernal', em: '🔶', x: 146, y: 62 },
+  { k: 'arbol', act: 'talar', res: 'lena', em: '🪵', x: 174, y: 48 },
+];
+const floaters = [], keys = {};
+function gatherNode(n) {
+  if (n.act === 'talar' && !S.flags.hacha) { floaters.push({ x: n.x - 6, y: n.y, t: 0, txt: 'Necesitas hacha' }); return; }
+  const b = S.res[n.res]; doManual(n.act); const g = S.res[n.res] - b;
+  floaters.push({ x: n.x + 2, y: n.y, t: 0, txt: g > 0 ? `+${fmt(g)} ${n.em}` : '…' });
+}
+function movePlayer(dt) {
+  let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+  if (dx || dy) { P.tx = null; P.auto = null; }
+  else if (P.tx != null) { const ex = P.tx - P.x, ey = P.ty - P.y, d = Math.hypot(ex, ey); if (d < 2) P.tx = null; else { dx = ex / d; dy = ey / d; } }
+  const m = Math.hypot(dx, dy); P.moving = m > 0;
+  if (m) { P.x = clamp(P.x + dx / m * 60 * dt, 4, 300); P.y = clamp(P.y + dy / m * 60 * dt, 30, 148); if (Math.abs(dx) > .1) P.flip = dx < 0; }
+  P.near = null; let bd = 18;
+  for (const n of NODES) { const d = Math.hypot(n.x - P.x, n.y - P.y); if (d < bd) { bd = d; P.near = n; } }
+  P.cd -= dt;
+  if (P.near && P.cd <= 0 && (keys.e || keys[' '] || (P.auto === P.near && !P.moving))) { gatherNode(P.near); P.cd = .4; }
+}
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = 1; if (k.startsWith('arrow') || k === ' ') e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  const n = NODES.find(n => Math.hypot(n.x + 8 - x, n.y + 8 - y) < 11);
+  if (n) { P.tx = n.x; P.ty = n.y + 12; P.auto = n; } else { P.tx = x - 8; P.ty = y - 8; P.auto = null; }
+});
+function render(dt) {
+  tAnim += dt; const c = ctx; lights.length = 0;
+  c.drawImage(bg, 0, 0);
+  // estatuas y aldeanos
+  for (let i = 0; i < STAT.length; i++) {
+    const s = STAT[i];
+    if (i >= S.pop) { drawS(c, s.spr, s.x, s.y, { gray: 1, br: .7 }); drawS(c, SPR.vine, s.x, s.y + 3); }
+  }
+  // objetos a pintar ordenados por y
+  const draws = [];
+  for (const [id, zone] of Object.entries(ZONES)) {
+    const n = Math.min(S.b[id], id === 'fogata' ? 32 : 16);
+    for (let i = 0; i < n; i++) {
+      const [x, y] = placeGrid(zone, i);
+      if (id === 'choza') { const yy = y + Math.floor(i / 5) * 34; draws.push([yy + 32, () => { drawS(c, SPR.roof, x, yy); drawS(c, SPR.wall, x, yy + 16); }]); continue; }
+      const eff = S.eff[id] ?? 1, big = id !== 'fogata';
+      draws.push([y + 14, () => {
+        if (id === 'fundicion') drawS(c, SPR.furnace, x, y); else drawS(c, SPR.log, x, y + (big ? 0 : 2));
+        if (eff > .05) flame(c, x + 8, y + (id === 'fundicion' ? 12 : 11), id === 'fogata' ? 1 : 1.6, tAnim, i + id.length, eff);
+        const r = (id === 'fogata' ? 22 : id === 'hoguera' ? 38 : 42) * (.5 + .5 * eff) * (1 + Math.sin(tAnim * 8 + i) * .04);
+        if (eff > .05) lights.push([x + 8, y + 8, r]);
+      }]);
+    }
+  }
+  let wi = 0;
+  for (const id of WORKS) {
+    const n = Math.min(S.b[id], 20);
+    for (let i = 0; i < S.b[id] && wi < 20; i++, wi++) {
+      const [x, y] = placeGrid(WORKZ, wi); const eff = S.eff[id] ?? 1;
+      const key = 'w_' + (id === 'ramero' ? 'ramero' : id);
+      const icon = SPR[key] || SPR.w_lenador;
+      draws.push([y + 14, () => { drawS(c, SPR.dirt, x, y); const bob = eff > .05 ? Math.round(Math.abs(Math.sin(tAnim * 6 + wi)) * 1.5) : 0; drawS(c, icon, x, y - bob, { gray: eff > .05 ? 0 : .9 }); if (eff < .7 && eff <= .05) { c.fillStyle = '#ff6b5a'; c.fillRect(x + 12, y, 3, 3); } }]);
+    }
+  }
+  // jugador y aldeanos
+  const g = clamp(1 - S.maxT / 1085, 0, 1);
+  for (const n of NODES) draws.push([n.y + 14, () => {
+    drawS(c, SPR['n_' + n.k], n.x, n.y);
+    if (P.near === n) { c.strokeStyle = '#ffd86b'; c.lineWidth = 1; c.strokeRect(n.x + .5, n.y + .5, 15, 15); c.fillStyle = '#ffd86b'; c.fillRect(n.x + 4, n.y - 8, 8, 8); c.fillStyle = '#1b120a'; c.font = 'bold 7px sans-serif'; c.fillText('E', n.x + 6, n.y - 1.5); }
+  }]);
+  draws.push([P.y + 14, () => {
+    const im = IMG[SPR.player], by = P.moving ? Math.abs(Math.sin(tAnim * 12)) * 1.8 : Math.sin(tAnim * 3) * .5;
+    c.filter = `grayscale(${g})`; c.save(); if (P.flip) { c.translate(Math.round(P.x) + 16, 0); c.scale(-1, 1); c.translate(0, 0); if (im) c.drawImage(im, 0, Math.round(P.y - by)); } else if (im) c.drawImage(im, Math.round(P.x), Math.round(P.y - by)); c.restore(); c.filter = 'none';
+  }]);
+  folk.forEach(f => {
+    if (!f) return;
+    f.wait -= dt;
+    const dx = f.tx - f.x, dy = f.ty - f.y, d = Math.hypot(dx, dy);
+    if (d < 1.5) { if (f.wait <= 0) { f.tx = 24 + Math.random() * 270; f.ty = 56 + Math.random() * 44; f.wait = 1 + Math.random() * 3; } }
+    else { f.x += dx / d * 14 * dt; f.y += dy / d * 14 * dt; }
+    const moving = d >= 1.5;
+    draws.push([f.y + 14, () => drawS(c, f.spr, f.x, f.y - (moving ? Math.abs(Math.sin(tAnim * 9 + f.ph)) * 1.5 : 0))]);
+  });
+  draws.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
+  // iluminación nocturna
+  const lc = light.getContext('2d');
+  lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, W, H);
+  const amb = S.maxT >= 1085 ? '12,6,18' : S.maxT >= 200 ? '10,10,26' : '6,10,28';
+  lc.fillStyle = `rgba(${amb},.68)`; lc.fillRect(0, 0, W, H);
+  lc.globalCompositeOperation = 'destination-out';
+  const pl = [[160, 92, 30 + Math.min(40, S.power * .08), 1]].concat(lights.map(l => [l[0], l[1], l[2] * 1.5, 1]));
+  for (const [x, y, r] of pl) { const gr = lc.createRadialGradient(x, y, 2, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); lc.fillStyle = gr; lc.fillRect(x - r, y - r, r * 2, r * 2); }
+  c.drawImage(light, 0, 0);
+  c.globalCompositeOperation = 'lighter';
+  for (const [x, y, r] of lights) { const gr = c.createRadialGradient(x, y, 1, x, y, r * 1.4); gr.addColorStop(0, 'rgba(255,140,50,.18)'); gr.addColorStop(1, 'rgba(255,100,20,0)'); c.fillStyle = gr; c.fillRect(x - r * 1.4, y - r * 1.4, r * 2.8, r * 2.8); }
+  c.globalCompositeOperation = 'source-over';
+  // textos flotantes
+  c.font = 'bold 8px sans-serif';
+  for (let i = floaters.length - 1; i >= 0; i--) { const f = floaters[i]; f.t += dt; if (f.t > 1) { floaters.splice(i, 1); continue; } c.globalAlpha = 1 - f.t; c.fillStyle = '#fff6c8'; c.fillText(f.txt, f.x, f.y - f.t * 14); }
+  c.globalAlpha = 1;
+  // calor: velo anaranjado según temperatura
+  if (S.T > 300) { c.fillStyle = `rgba(255,120,30,${clamp((S.T - 300) / 4000, 0, .22)})`; c.fillRect(0, 0, W, H); }
+}
+
+/* ================= BUCLE ================= */
+let last = performance.now(), acc = 0, uiT = 0, saveT = 0;
+function frame(now) {
+  const dt = Math.min(.25, (now - last) / 1000); last = now;
+  acc += dt * speed; let n = 0;
+  while (acc >= .1 && n++ < 400) { step(.1); acc -= .1; }
+  if (acc > 1) acc = 0;
+  movePlayer(dt);
+  render(dt);
+  uiT += dt; if (uiT > .25) { uiT = 0; update(); }
+  saveT += dt; if (saveT > 5) { saveT = 0; save(); }
+  requestAnimationFrame(frame);
+}
+
+/* ================= ARRANQUE ================= */
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.tab));
+}));
+document.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => {
+  speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+}));
+$('btnReset').addEventListener('click', () => { if (confirm('¿Borrar todo el progreso?')) { localStorage.removeItem(KEY); S = fresh(); ui.sig = ''; $('thr').innerHTML = ''; syncFolk(); $('win').classList.remove('on'); log('Despiertas de piedra. El mundo ya no está.'); update(); } });
+$('btnWinClose').addEventListener('click', () => $('win').classList.remove('on'));
+window.addEventListener('beforeunload', save);
+window.__game = { get S() { return S; }, step, build, research, doManual, setSpeed: v => speed = v };
+
+load();
+loadAll().then(() => {
+  buildBg(); syncFolk();
+  if (!S.logs.length) log('Despiertas de piedra. El mundo ya no está. Solo queda lo que recuerdas.');
+  update(); requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

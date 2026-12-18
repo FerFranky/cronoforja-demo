@@ -1,0 +1,8 @@
+CRONOFORJA - demo jugable
+Abrir index.html en el navegador (doble clic). Sin instalar nada.
+
+Sprites: Kenney "Tiny Town" y "Tiny Dungeon" (CC0, ver assets/LICENSE-kenney.txt).
+Para cambiarlos: edita el bloque SPR al inicio del <script> en index.html
+(cada entrada apunta a un PNG de 16x16; el resto del juego no cambia).
+
+Atajos de prueba: botones x5 / x20 aceleran el tiempo. "Reiniciar" borra el guardado.
