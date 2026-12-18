@@ -15,23 +15,34 @@ button:hover:not(:disabled){border-color:var(--fire)}
 button:disabled{opacity:.4;cursor:not-allowed}
 button.pri{background:var(--fire);color:#1b120a;border-color:var(--fire);font-weight:700}
 button.on{background:var(--fire);color:#1b120a;border-color:var(--fire);font-weight:700}
-.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--deep);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--deep);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.clock{color:var(--muted);font-size:14px;margin-left:8px;font-family:system-ui,sans-serif}
 .top h1{font-size:26px}
 .era{color:var(--fire2);font-family:Georgia,serif;font-size:17px}
 .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ctl span{color:var(--muted);font-size:13px}
-.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;padding:14px;max-width:1500px;margin:0 auto}
-@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.res{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr);gap:16px;padding:12px 16px;max-width:1800px;margin:0 auto;align-items:start}
+.play{max-width:calc((100vh - 190px) * 16 / 9 + 2px);width:100%;justify-self:center}
+.side{position:sticky;top:64px;max-height:calc(100vh - 76px);overflow:auto;padding-right:4px;scrollbar-width:thin}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}.play{max-width:none}.side{position:static;max-height:none}}
+.keys{margin:6px 2px 0}
+.below{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-top:10px;align-items:start}
+@media(max-width:700px){.below{grid-template-columns:minmax(0,1fr)}}
+.badge{display:inline-block;min-width:1.5em;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--fire);color:#1b120a;font-size:12px;font-weight:700;line-height:1.5em}
+.badge:empty{display:none}
+button.on .badge{background:#1b120a;color:var(--fire2)}
+.card.ready{border-color:rgba(255,148,64,.7);box-shadow:0 0 0 1px rgba(255,148,64,.25) inset}
+.res{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap}
 .chip small{color:var(--muted);margin-left:4px}
+.heatchip{border-color:var(--fire);color:var(--fire2);font-weight:600}
 .chip small.pos{color:var(--ok)}.chip small.neg{color:var(--bad)}
 .stage{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#070b18;position:relative}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-ratio:16/9}
-.goal{margin:10px 0;padding:10px 14px;border:1px solid var(--fire);border-radius:12px;background:rgba(255,148,64,.08)}
+.goal{margin:0 0 8px;padding:8px 14px;border:1px solid var(--fire);border-radius:12px;background:rgba(255,148,64,.08)}
 .goal b{color:var(--fire2)}
 .heat{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:14px;background:var(--panel);border-radius:14px;padding:14px;align-items:start}
-.big{font-family:Marcellus,Georgia,serif;font-size:56px;line-height:1;color:var(--fire)}
+.big{font-family:Marcellus,Georgia,serif;font-size:48px;line-height:1;color:var(--fire)}
 .heat .sub{color:var(--muted);font-size:13px;margin-top:6px}
 .th{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:13px;margin:3px 0}
 .th i{display:block;height:10px;border-radius:5px;background:var(--deep);position:relative;overflow:hidden}
@@ -39,7 +50,8 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-rat
 .th.on i::after{background:var(--fire)}
 .th.on span:last-child{color:var(--fire);font-weight:700}
 .th.soon{opacity:.45}
-.log{margin-top:10px;font-size:13px;color:var(--muted);min-height:6.5em}
+.log{font-size:13px;color:var(--muted);background:var(--panel);border-radius:14px;padding:12px 14px;min-height:100%}
+.log div{padding:1px 0}
 .log div:first-child{color:var(--ink)}
 .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .tabs button{border-radius:999px}
@@ -55,6 +67,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-rat
 .card.done{opacity:.6}
 .sec{color:var(--fire);font-weight:700;font-size:13px;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
 .sec:first-child{margin-top:0}
+.sec:has(+ .grid:empty){display:none}
 .hint{color:var(--muted);font-size:13px}
 .overlay{position:fixed;inset:0;background:rgba(5,10,8,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:20px;text-align:center}
 .overlay.on{display:flex}
@@ -65,7 +78,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-rat
 <body>
 <div class="top">
   <div><h1>Cronoforja <span style="font-size:14px;color:var(--muted)">demo · Edad de Piedra → Cobre</span></h1></div>
-  <div class="era" id="era"></div>
+  <div class="era"><span id="era"></span> <span class="clock" id="clock"></span></div>
   <div class="ctl">
     <span>Velocidad</span>
     <button data-speed="1" class="on">×1</button><button data-speed="5">×5</button><button data-speed="20">×20</button>
@@ -74,23 +87,25 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-rat
 </div>
 
 <div class="wrap">
-  <div>
-    <div class="res" id="res"></div>
-    <div class="stage"><canvas id="cv" width="320" height="180" style="cursor:pointer"></canvas></div>
-    <p class="hint" style="margin:6px 2px 0">🎮 Mueve al despertado con <b>WASD</b> o las <b>flechas</b>, o haz <b>clic en el mapa</b>. Junto a un recurso pulsa <b>E</b> / <b>Espacio</b> para recoger; si haces clic sobre un recurso, va y lo recoge solo.</p>
+  <div class="play">
     <div class="goal"><b>Objetivo:</b> <span id="goal"></span></div>
-    <div class="heat">
-      <div><div class="big" id="tOut">20°</div><div class="sub" id="tSub"></div></div>
-      <div id="thr"></div>
+    <div class="res"><span class="chip heatchip" id="tChip" title="Temperatura del valle → objetivo"></span><span id="res" style="display:contents"></span></div>
+    <div class="stage"><canvas id="cv" width="320" height="180" style="cursor:pointer"></canvas></div>
+    <p class="hint keys"><b>WASD</b>/flechas o <b>clic</b> para moverte · <b>E</b>/<b>Espacio</b> recoge · clic en un recurso: va y lo recoge solo · <b>1 2 3</b> cambian de pestaña</p>
+    <div class="below">
+      <div class="heat">
+        <div><div class="big" id="tOut">20°</div><div class="sub" id="tSub"></div></div>
+        <div id="thr"></div>
+      </div>
+      <div class="log" id="log"></div>
     </div>
-    <div class="log" id="log"></div>
   </div>
 
-  <div>
+  <div class="side">
     <div class="tabs">
-      <button data-tab="hacer" class="on">Recolectar y fabricar</button>
-      <button data-tab="construir">Construir</button>
-      <button data-tab="investigar">Investigar</button>
+      <button data-tab="hacer" class="on">Recolectar <span class="badge" id="bd-hacer"></span></button>
+      <button data-tab="construir">Construir <span class="badge" id="bd-construir"></span></button>
+      <button data-tab="investigar">Investigar <span class="badge" id="bd-investigar"></span></button>
     </div>
     <div class="pane on" id="p-hacer">
       <div class="sec">A mano</div>
@@ -129,7 +144,26 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pad = n => String(n).padStart(4, '0');
 const T = n => `assets/town/${pad(n)}.png`;      // Kenney Tiny Town (CC0)
 const D = n => `assets/dungeon/${pad(n)}.png`;   // Kenney Tiny Dungeon (CC0)
+// Arte propio de Cronoforja (Aseprite vía MCP; fuente en cronoforja/art/aseprite/sprites-piedra.js).
+// Para volver a Kenney, cambia SPR por SPR_KENNEY.
+const C = n => `assets/cronoforja/${n}.png`;
+const FOLK_C = [1, 2, 3, 4, 5, 6, 7, 8].map(i => C('aldeano_' + i));
 const SPR = {
+  grass: [C('pasto_1'), C('pasto_3'), C('pasto_3'), C('pasto_3'), C('pasto_2')],
+  dirt: C('tierra'),
+  trees: [C('arbol_redondo'), C('arbol_pino'), C('arbol_joven'), C('arbol_redondo'), C('arbol_pino')],
+  log: C('fogata'),
+  roof: C('techo'), wall: C('muro'),
+  vine: C('enredadera'),
+  n_ramas: C('nodo_ramas'), n_fibra: C('nodo_fibra'), n_bayas: C('nodo_bayas'), n_piedra: C('nodo_piedra'), n_pedernal: C('nodo_pedernal'), n_arbol: C('arbol_redondo'),
+  player: C('jugador_quieto'),
+  playerWalk: [C('jugador_paso1'), C('jugador_pasa1'), C('jugador_paso2'), C('jugador_pasa2')],
+  folk: [...FOLK_C, ...FOLK_C],
+  furnace: C('horno_fundicion'), kiln: C('horno_alfarero'),
+  w_lenador: C('oficio_lenador'), w_forrajero: C('oficio_forrajero'), w_fibrero: C('oficio_fibrero'), w_ramero: C('oficio_ramero'), w_cantero: C('oficio_cantero'),
+  w_carbonera: C('oficio_carbonera'), w_pozo: C('oficio_pozo'), w_alfarero: C('oficio_alfarero'), w_mina: C('oficio_mina'), w_fundidor: C('oficio_fundidor'),
+};
+const SPR_KENNEY = {
   grass: [T(0), T(1), T(1), T(1), T(2)],
   dirt: T(25),
   trees: [T(4), T(16), T(28), T(4), T(5)],
@@ -360,6 +394,7 @@ function renderLists() {
 
 function update() {
   renderLists();
+  { const d = dayInfo(); setT($('clock'), `${d.icon} Día ${d.n} · ${d.name}`); }
   $('era').textContent = S.maxT >= 1085 ? 'Era del Cobre' : S.maxT >= 200 ? 'Era del Barro' : 'Era de la Piedra';
   document.querySelectorAll('#res .chip').forEach(ch => {
     const r = ch.dataset.r, v = S.res[r], rt = rates[r] || 0;
@@ -392,8 +427,14 @@ function update() {
     if (S.techs[t.id]) { setT(b, 'Investigado ✓'); b.disabled = true; c.classList.add('done'); }
     else { setT(b, 'Investigar'); b.disabled = !techAvail(t) || !canPay(t.cost); c.classList.remove('done'); }
   });
+  // tarjetas listas para pagar e insignias por pestaña
+  const ready = sel => { let n = 0; document.querySelectorAll(sel).forEach(c => { const b = c.querySelector('button'); const ok = !b.disabled && !c.classList.contains('done') && (sel !== '#manual .card' || b.dataset.cost); c.classList.toggle('ready', !!ok); if (ok) n++; }); return n; };
+  setT($('bd-hacer'), String(ready('#manual .card') || ''));
+  setT($('bd-construir'), String(ready('[data-bid]') || ''));
+  setT($('bd-investigar'), String(ready('[data-tid]') || ''));
   // temperatura
   setT($('tOut'), Math.round(S.T) + '°');
+  { const nx = TH.find(([, v]) => S.maxT < v); setT($('tChip'), `🌡 ${Math.round(S.T)}° → ${Math.round(S.target)}°${nx ? ` · sig. ${nx[0]} ${nx[1]}°` : ''}`); }
   setT($('tSub'), `Potencia ${fmt(S.power)} · techo ${S.cap || '—'}° · objetivo ${Math.round(S.target)}°`);
   const th = $('thr');
   if (!th.children.length) th.innerHTML = TH.map(([n, v, soon]) => `<div class="th ${soon ? 'soon' : ''}"><span>${n}</span><i></i><span>${v}°</span></div>`).join('');
@@ -464,6 +505,19 @@ function flame(c, x, y, s, t, seed, k) {
   c.fillStyle = '#ffe27a'; c.fillRect(Math.round(x - w / 4), Math.round(y - h * .5), Math.max(1, Math.round(w / 2)), Math.round(h * .5));
 }
 const lights = [];
+/* ciclo de día: 3 min de juego por día (se acelera con ×5/×20) */
+const DAY = 180;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function dayInfo() {
+  const p = ((S.t || 0) / DAY + .05) % 1;           // 0 = amanecer
+  const night = smooth(.55, .68, p) * (1 - smooth(.9, 1, p));
+  const dusk = smooth(.48, .6, p) * (1 - smooth(.62, .72, p)) + smooth(.88, .94, p) * (1 - smooth(.96, 1, p));
+  const dark = .06 + night * .56;                    // de día casi sin velo; de noche 62 %
+  const r = Math.round(12 + dusk * 60), g = Math.round(14 + dusk * 18), b = Math.round(34 - dusk * 10);
+  const hour = Math.floor((p * 24 + 6) % 24);
+  const name = night > .5 ? 'noche' : dusk > .3 ? (p > .8 ? 'amanecer' : 'atardecer') : hour < 12 ? 'mañana' : 'tarde';
+  return { p, dark, tint: `${r},${g},${b}`, n: Math.floor(((S.t || 0) / DAY + .05)) + 1, name, icon: night > .5 ? '🌙' : dusk > .3 ? '🌅' : '☀️' };
+}
 function placeGrid(z, i) { const [x0, y0, cols, dx, dy] = z; return [x0 + (i % cols) * dx, y0 + Math.floor(i / cols) * dy]; }
 let tAnim = 0;
 /* ===== jugador: movimiento y recolección ===== */
@@ -493,7 +547,7 @@ function movePlayer(dt) {
   P.cd -= dt;
   if (P.near && P.cd <= 0 && (keys.e || keys[' '] || (P.auto === P.near && !P.moving))) { gatherNode(P.near); P.cd = .4; }
 }
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = 1; if (k.startsWith('arrow') || k === ' ') e.preventDefault(); });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); const tab = { 1: 'hacer', 2: 'construir', 3: 'investigar' }[k]; if (tab) { document.querySelector(`[data-tab="${tab}"]`).click(); return; } keys[k] = 1; if (k.startsWith('arrow') || k === ' ') e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 cv.addEventListener('pointerdown', e => {
@@ -542,7 +596,8 @@ function render(dt) {
     if (P.near === n) { c.strokeStyle = '#ffd86b'; c.lineWidth = 1; c.strokeRect(n.x + .5, n.y + .5, 15, 15); c.fillStyle = '#ffd86b'; c.fillRect(n.x + 4, n.y - 8, 8, 8); c.fillStyle = '#1b120a'; c.font = 'bold 7px sans-serif'; c.fillText('E', n.x + 6, n.y - 1.5); }
   }]);
   draws.push([P.y + 14, () => {
-    const im = IMG[SPR.player], by = P.moving ? Math.abs(Math.sin(tAnim * 12)) * 1.8 : Math.sin(tAnim * 3) * .5;
+    const walk = SPR.playerWalk && P.moving ? SPR.playerWalk[Math.floor(tAnim * 9) % SPR.playerWalk.length] : null;
+    const im = IMG[walk || SPR.player], by = walk ? 0 : P.moving ? Math.abs(Math.sin(tAnim * 12)) * 1.8 : Math.sin(tAnim * 3) * .5;
     c.filter = `grayscale(${g})`; c.save(); if (P.flip) { c.translate(Math.round(P.x) + 16, 0); c.scale(-1, 1); c.translate(0, 0); if (im) c.drawImage(im, 0, Math.round(P.y - by)); } else if (im) c.drawImage(im, Math.round(P.x), Math.round(P.y - by)); c.restore(); c.filter = 'none';
   }]);
   folk.forEach(f => {
@@ -557,15 +612,22 @@ function render(dt) {
   draws.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
   // iluminación nocturna
   const lc = light.getContext('2d');
+  // Ciclo de día: de día se ve todo; al caer la noche solo alumbran los fuegos y la antorcha del despertado.
+  const day = dayInfo();
   lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, W, H);
-  const amb = S.maxT >= 1085 ? '12,6,18' : S.maxT >= 200 ? '10,10,26' : '6,10,28';
-  lc.fillStyle = `rgba(${amb},.68)`; lc.fillRect(0, 0, W, H);
-  lc.globalCompositeOperation = 'destination-out';
-  const pl = [[160, 92, 30 + Math.min(40, S.power * .08), 1]].concat(lights.map(l => [l[0], l[1], l[2] * 1.5, 1]));
-  for (const [x, y, r] of pl) { const gr = lc.createRadialGradient(x, y, 2, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); lc.fillStyle = gr; lc.fillRect(x - r, y - r, r * 2, r * 2); }
+  lc.fillStyle = `rgba(${day.tint},${day.dark.toFixed(3)})`; lc.fillRect(0, 0, W, H);
+  if (day.dark > .02) {
+    lc.globalCompositeOperation = 'destination-out';
+    const torch = 34 + Math.min(26, S.power * .05) + Math.sin(tAnim * 7) * 1.2;
+    const pl = [[P.x + 8, P.y + 9, torch]].concat(lights.map(l => [l[0], l[1], l[2] * 1.7]));
+    for (const [x, y, r] of pl) { const gr = lc.createRadialGradient(x, y, 2, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.55, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); lc.fillStyle = gr; lc.fillRect(x - r, y - r, r * 2, r * 2); }
+  }
   c.drawImage(light, 0, 0);
+  // brillo cálido del fuego: más fuerte cuanto más oscuro
   c.globalCompositeOperation = 'lighter';
-  for (const [x, y, r] of lights) { const gr = c.createRadialGradient(x, y, 1, x, y, r * 1.4); gr.addColorStop(0, 'rgba(255,140,50,.18)'); gr.addColorStop(1, 'rgba(255,100,20,0)'); c.fillStyle = gr; c.fillRect(x - r * 1.4, y - r * 1.4, r * 2.8, r * 2.8); }
+  const glow = .08 + day.dark * .22;
+  const glows = lights.concat(day.dark > .2 ? [[P.x + 8, P.y + 9, 22]] : []);
+  for (const [x, y, r] of glows) { const gr = c.createRadialGradient(x, y, 1, x, y, r * 1.4); gr.addColorStop(0, `rgba(255,140,50,${glow.toFixed(3)})`); gr.addColorStop(1, 'rgba(255,100,20,0)'); c.fillStyle = gr; c.fillRect(x - r * 1.4, y - r * 1.4, r * 2.8, r * 2.8); }
   c.globalCompositeOperation = 'source-over';
   // textos flotantes
   c.font = 'bold 8px sans-serif';

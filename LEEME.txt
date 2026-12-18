@@ -6,3 +6,14 @@ Para cambiarlos: edita el bloque SPR al inicio del <script> en index.html
 (cada entrada apunta a un PNG de 16x16; el resto del juego no cambia).
 
 Atajos de prueba: botones x5 / x20 aceleran el tiempo. "Reiniciar" borra el guardado.
+
+ARTE PROPIO (dic 2026)
+Los sprites de assets/cronoforja/ son propios, dibujados con Aseprite (vía aseprite-mcp-rust).
+Fuente editable: art/sprites-piedra.js (una letra = un píxel, con su paleta) y art/piedra-16.aseprite.
+El bloque SPR usa este arte; SPR_KENNEY conserva el set de Kenney por si se quiere comparar.
+
+INTERFAZ Y LUZ
+- Ciclo de día y noche (3 min de juego por día): de día se ve todo; de noche alumbran los fuegos
+  y la antorcha del despertado, que lo sigue.
+- Mapa más grande, objetivo arriba, ficha de temperatura fija, panel de acciones fijo al hacer scroll.
+- Las pestañas marcan cuántas cosas puedes pagar; las teclas 1 2 3 cambian de pestaña.
