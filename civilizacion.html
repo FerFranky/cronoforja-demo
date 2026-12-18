@@ -75,6 +75,8 @@ button{font:inherit;color:inherit}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
 .cost{font-size:12.5px;color:var(--mute)}
 .cost .no{color:var(--bad)}
+.hint{display:block;margin-top:3px;color:var(--fire2);font-size:12.5px}
+.hint:empty{display:none}
 .bar{height:6px;background:#0c120f;border-radius:3px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;width:0;background:var(--fire)}
 .bar.j i{background:var(--jade)}
@@ -263,7 +265,8 @@ const GOALS = [
   ['Investiga el Fuego (pestaña Investigar)', () => has('fuego')],
   ['Investiga los Senderos', () => has('senderos')],
   ['Haz clic en la Bruma gris y manda un explorador', () => R.stats.explored >= 1],
-  ['Construye un puesto sobre un yacimiento (los puntos de color)', () => R.posts.length >= 1],
+  ['Construye un puesto sobre la obsidiana (punto morado del mapa)', () => R.posts.length >= 1],
+  ['Investiga la Talla y construye un taller de talla: ahí se hacen las herramientas', () => R.setts.some(s => s.b.taller)],
   ['Excava una ruina para conseguir Ecos', () => R.stats.ruins >= 1],
   ['Investiga Campamento y funda un segundo asentamiento', () => R.setts.length >= 2],
   ['Domina la Edad de Piedra (todas sus tecnologías)', () => R.eraDone[0]],
@@ -359,7 +362,7 @@ const hasRelic = r => R.relics.includes(r);
 const charOn = (id, l = 1) => !!R.met[id] && (M.chars[id] || 1) >= l && !((R.away[id] || 0) > R.t);
 const INT = () => INTS[M.int] || INTS.normal;
 const sett = id => R.setts.find(s => s.id === id);
-const HUTMAX = [5, 9, 14];
+const HUTMAX = [5, 9, 14], RESERVE = 0;
 const housing = s => 2 + (s.b.choza || 0) * (4 + s.tier);
 const gMult = () => 1 + .1 * (M.perks.manos || 0);
 function capOf(r) {
@@ -381,7 +384,24 @@ function add(r, a) {
 }
 const canPay = c => { for (const k in c) if ((R.res[k] || 0) < c[k] - 1e-9) return false; return true; };
 const pay = c => { for (const k in c) R.res[k] -= c[k]; };
-const costStr = c => Object.entries(c).filter(([, v]) => v > 0).map(([k, v]) => `<span data-need="${k}" data-v="${v}">${fmt(v)} ${RES[k].n.toLowerCase()}</span>`).join(' · ') || 'gratis';
+const SRC = {
+  comida: 'Recolectores, cazadero o campos; también recolectando a mano en el Ojo.',
+  madera: 'Leñadores en el asentamiento, o un puesto sobre un bosque.',
+  obsidiana: 'Un puesto sobre obsidiana (punto morado, cerca de volcanes). Requiere Senderos. Si el taller de talla se la gasta toda, páusalo un rato.',
+  herramientas: 'Taller de talla (investiga Talla de obsidiana): convierte obsidiana y madera en herramientas. Más adelante, el horno de cobre.',
+  arcilla: 'Un puesto sobre arcilla (punto café). Requiere Alfarería.',
+  vasijas: 'Alfar: convierte arcilla en vasijas. Requiere Alfarería.',
+  sal: 'Un puesto sobre sal (punto blanco, en costa o desierto). Requiere Senderos.',
+  cobre: 'Un puesto sobre cobre (punto naranja con verde, en montañas). Requiere Fundición de cobre.',
+  estano: 'Un puesto sobre estaño (punto gris claro, escaso y lejos). Requiere Fundición de cobre.',
+  bronce: 'Fundición de bronce: cobre + estaño + madera. Requiere Aleación de bronce.',
+  hierro: 'Un puesto sobre hierro (colinas). Requiere Siderurgia.',
+  carbon: 'Un puesto sobre carbón (colinas). Requiere Siderurgia.',
+  ideas: 'Las genera la gente; más con fogata, escritura, escribas y mercado.',
+  ecos: 'Excavando ruinas (puntos turquesa en el mapa) y superando o evitando crisis.',
+};
+function missHint(c) { for (const k in c) if ((R.res[k] || 0) < c[k] - 1e-9) return `Falta ${RES[k].n.toLowerCase()}: ${SRC[k]}`; return ''; }
+const costStr = c => (Object.entries(c).filter(([, v]) => v > 0).map(([k, v]) => `<span data-need="${k}" data-v="${v}" title="${SRC[k]}">${fmt(v)} ${RES[k].n.toLowerCase()}</span>`).join(' · ') || 'gratis') + `<span class="hint" data-live="${L(() => missHint(c))}"></span>`;
 const costPlain = c => Object.entries(c).map(([k, v]) => `${v} ${RES[k].n.toLowerCase()}`).join(', ');
 function log(txt, c) { R.log.unshift({ t: R.t, txt, c }); if (R.log.length > 90) R.log.length = 90; }
 function meet(id) {
@@ -418,7 +438,7 @@ function bStatus(s, k) {
   if (s.paused[k]) return 'en pausa';
   const w = (s.w && s.w[k]) || 0, want = (s.b[k] || 0) * B.jobs;
   if (w < want) return 'faltan trabajadores';
-  if (s.short && s.short[k]) return `falta ${RES[s.short[k]].n.toLowerCase()}`;
+  if (s.short && s.short[k]) return `falta ${RES[s.short[k]].n.toLowerCase()} (${SRC[s.short[k]]})`;
   if (B.out && Object.keys(B.out).every(r => !RES[r].nocap && (R.res[r] || 0) >= capOf(r) * .97)) return 'almacén lleno: en pausa';
   return 'trabajando';
 }
@@ -698,9 +718,9 @@ function stepSett(s, dt, G) {
     if (B.inp) {
       const im = metal && charOn('bruno', 2) ? .75 : 1;
       let ratio = 1;
-      for (const r in B.inp) { const need = B.inp[r] * f * dt * im; if (need > 0) ratio = Math.min(ratio, Math.max(0, (R.res[r] || 0) - capOf(r) * .2) / need); }
+      for (const r in B.inp) { const need = B.inp[r] * f * dt * im; if (need > 0) ratio = Math.min(ratio, Math.max(0, (R.res[r] || 0) - RESERVE) / need); }
       ratio = clamp(ratio, 0, 1);
-      if (ratio < .999) for (const r in B.inp) if ((R.res[r] || 0) - capOf(r) * .2 < B.inp[r] * f * dt * im) { s.short[k] = r; break; }
+      if (ratio < .999) for (const r in B.inp) if ((R.res[r] || 0) - RESERVE < B.inp[r] * f * dt * im) { s.short[k] = r; break; }
       for (const r in B.inp) R.res[r] = Math.max(0, (R.res[r] || 0) - B.inp[r] * f * dt * im * ratio);
       f *= ratio;
     }
@@ -1126,7 +1146,7 @@ function renderTop() {
   const keys = RORDER.filter(r => R.ever[r]), sig = keys.join();
   if (sig !== tSig) {
     tSig = sig; clearLive('t'); LP = 't';
-    $('resbar').innerHTML = keys.map(r => `<div class="res" data-res="${r}" title="${RES[r].n}"><i style="background:${RES[r].c}"></i>${RES[r].n} <b data-live="${L(() => fmt(R.res[r] || 0))}"></b>${RES[r].nocap ? '' : `<small data-live="${L(() => '/' + fmt(capOf(r)))}"></small>`}<small data-live="${L(() => fmtR(RATE[r] || 0))}"></small></div>`).join('');
+    $('resbar').innerHTML = keys.map(r => `<div class="res" data-res="${r}" title="${RES[r].n}: ${SRC[r]}"><i style="background:${RES[r].c}"></i>${RES[r].n} <b data-live="${L(() => fmt(R.res[r] || 0))}"></b>${RES[r].nocap ? '' : `<small data-live="${L(() => '/' + fmt(capOf(r)))}"></small>`}<small data-live="${L(() => fmtR(RATE[r] || 0))}"></small></div>`).join('');
     LP = 'p';
   }
   document.querySelectorAll('.res[data-res]').forEach(el => { const r = el.dataset.res; el.classList.toggle('full', !RES[r].nocap && (R.res[r] || 0) >= capOf(r) - .5); });
