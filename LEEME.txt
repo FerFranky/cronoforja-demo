@@ -17,3 +17,19 @@ INTERFAZ Y LUZ
   y la antorcha del despertado, que lo sigue.
 - Mapa más grande, objetivo arriba, ficha de temperatura fija, panel de acciones fijo al hacer scroll.
 - Las pestañas marcan cuántas cosas puedes pagar; las teclas 1 2 3 cambian de pestaña.
+
+ATLAS VIVO: civilizacion.html (rama demo-civilizacion)
+Demo nuevo con el diseño v0.4 de la propuesta: civilización + industria en un mapa de hexágonos
+que crece hasta cubrir el mundo. Abrir civilizacion.html (doble clic o http://127.0.0.1:8090/civilizacion.html).
+- Mundo generado por semilla: biomas y yacimientos según geología (cobre en montaña, estaño escaso y lejos,
+  sal en costa, hierro y carbón en colinas). Lo que necesitas casi nunca está cerca.
+- La Bruma: exploradores la despejan; lo explorado sin anclar puede volver. Dominar una era la hace retroceder.
+- Puestos de extracción unidos por rutas (a pie, canoas, carretas) con capacidad: si la ruta se satura, llega menos.
+- Asentamientos con niveles (Campamento, Aldea, Villa), necesidades, oficios con rango (aprendiz, oficial, maestro).
+- Crisis con aviso y forma de prevenirlas: fiebre, incendio, sequía, derrumbe, epidemia por rutas, recaída de Bruma.
+- Personajes clave con 3 mejoras (Nayeli, Doña Remedios, Tobías Cal, Itzel Rumbo, Bruno Ferrán), ruinas con Ecos y reliquias.
+- El Pliegue: con 10 de bronce empiezas un mundo nuevo y conservas la Memoria (6 mejoras permanentes).
+- Rebanada: de la Edad de Piedra a la entrada del Hierro (unos 30-40 min). Velocidad x1 / x3 / x10.
+Arte: todo el mapa se dibuja por código en un lienzo de 552x280 escalado sin suavizado (pixel art),
+tramado Bayer 4x4 en la Bruma, ciclo de día y noche con luces en los asentamientos.
+Guarda en localStorage con claves propias (cronoforja-civ-*); no toca el guardado de index.html.

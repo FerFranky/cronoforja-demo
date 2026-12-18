@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronoforja · Atlas vivo (rebanada jugable)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1512;--deep:#0a0f0c;--panel:#18221d;--panel2:#1f2b25;--line:#2d3d34;--ink:#ece6d6;--mute:#a3ab9c;--fire:#ff8a3d;--fire2:#ffc46b;--jade:#5fb39a;--sky:#8fb8c9;--bad:#ff8a7a;--eco:#19e0c0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2,h3{font-family:"Pixelify Sans",system-ui,sans-serif;font-weight:700;margin:0;line-height:1.1}
+button{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:rgba(10,15,12,.96);border-bottom:2px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px}
+.brand canvas{width:32px;height:32px;image-rendering:pixelated}
+.brand b{font:700 21px "Pixelify Sans",sans-serif;color:var(--fire2)}
+.brand span{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 9px;font-size:13.5px;white-space:nowrap}
+.chip.hot{border-color:var(--fire);color:var(--fire2)}
+.chip.eco{border-color:#1a6a5c;color:#8ff0dc}
+.speed{display:flex;gap:4px}
+.btn{background:var(--panel2);border:2px solid var(--line);border-radius:4px;padding:6px 11px;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35);min-height:36px}
+.btn:hover:not(:disabled){border-color:var(--fire)}
+.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--fire2);outline-offset:1px}
+.btn.on,.btn.pri{background:var(--fire);border-color:var(--fire);color:#1b120a;font-weight:700}
+.btn.pri:hover:not(:disabled){border-color:var(--fire2)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.sm{padding:3px 9px;min-height:30px;font-size:13.5px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,420px);gap:14px;padding:12px 14px;max-width:1720px;margin:0 auto}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.resbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:30px}
+.res{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 8px;font-size:13.5px}
+.res i{width:10px;height:10px;display:inline-block;box-shadow:inset -2px -2px 0 rgba(0,0,0,.35)}
+.res b{font-variant-numeric:tabular-nums}
+.res small{color:var(--mute);font-variant-numeric:tabular-nums}
+.res.full{border-color:var(--fire)}
+.mapbox{position:relative;background:#0b0f14;border:2px solid var(--line);border-radius:6px;overflow:hidden;display:flex;justify-content:center}
+#map{display:block;image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
+.tip{position:absolute;pointer-events:none;background:rgba(10,15,12,.95);border:1px solid var(--line);border-radius:4px;padding:6px 9px;font-size:13px;max-width:250px;display:none;z-index:4}
+.tip b{color:var(--fire2)}
+.banner{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:6px;z-index:5;pointer-events:none;align-items:flex-start}
+.warn{pointer-events:auto;background:rgba(32,15,10,.96);border:2px solid var(--fire);border-radius:6px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:600px}
+.warn b{color:var(--fire2)}
+.warn .t{font-variant-numeric:tabular-nums;color:var(--fire2);font-weight:700}
+.act{pointer-events:auto;background:rgba(10,15,12,.92);border:1px solid var(--bad);color:#ffd8d0;border-radius:4px;padding:3px 8px;font-size:13px}
+.float{position:absolute;pointer-events:none;font:700 14px "Pixelify Sans",sans-serif;text-shadow:0 2px 0 #000,0 0 3px #000;animation:up 1.3s ease-out forwards;z-index:3;white-space:nowrap;transform:translateX(-50%)}
+@keyframes up{to{translate:0 -28px;opacity:0}}
+#toasts{position:absolute;left:50%;top:36%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:6}
+.toast{background:rgba(10,15,12,.94);border:2px solid var(--fire);color:var(--fire2);font:700 20px "Pixelify Sans",sans-serif;padding:8px 18px;border-radius:6px;pointer-events:none;animation:fade 2.6s forwards;z-index:6;text-align:center}
+@keyframes fade{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.float,.toast{animation-duration:.01s}}
+.goal{margin-top:8px;display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--fire);border-radius:4px;padding:8px 12px}
+.goal b{color:var(--fire2);font-family:"Pixelify Sans",sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:0;border:1px solid #000}
+.side{background:var(--deep);border:2px solid var(--line);border-radius:6px;display:flex;flex-direction:column;max-height:calc(100vh - 78px);position:sticky;top:62px}
+@media(max-width:980px){.side{position:static;max-height:none}}
+.tabs{display:flex;gap:2px;padding:6px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+.tab{flex:1 1 auto;background:transparent;border:0;border-radius:4px;padding:8px 8px;cursor:pointer;color:var(--mute);font-size:14px;min-height:38px}
+.tab[aria-selected=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -3px 0 var(--fire)}
+.tab .bd{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--fire);color:#1b120a;font-size:11.5px;font-weight:700}
+.tab .bd:empty{display:none}
+#panel{padding:12px;overflow:auto;flex:1}
+.sec{margin:14px 0 6px;font:700 15px "Pixelify Sans",sans-serif;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 11px;margin-bottom:8px}
+.card.ok{border-color:#35574a}
+.card h3{font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h3 small{font:400 13px "Atkinson Hyperlegible",sans-serif;color:var(--mute);text-align:right}
+.card p{margin:4px 0;font-size:13.5px;color:var(--mute)}
+.card p b{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.cost{font-size:12.5px;color:var(--mute)}
+.cost .no{color:var(--bad)}
+.hint{display:block;margin-top:3px;color:var(--fire2);font-size:12.5px}
+.hint:empty{display:none}
+.bar{height:6px;background:#0c120f;border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:var(--fire)}
+.bar.j i{background:var(--jade)}
+.bar.b i{background:var(--bad)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.kv div{background:var(--panel2);border-radius:4px;padding:6px 8px;font-size:12.5px;color:var(--mute)}
+.kv b{display:block;color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
+.status{font-size:12.5px;color:var(--mute)}
+.status.bad{color:var(--bad)}
+.lock{opacity:.6}
+.chsel{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.por{width:48px;height:48px;background:url(assets/cronoforja/hoja.png) no-repeat;background-size:1968px 48px;image-rendering:pixelated;border-radius:4px;background-color:#22302a;flex:none}
+.por.q{background:#22302a;display:grid;place-items:center;font:700 22px "Pixelify Sans",sans-serif;color:var(--mute)}
+.who{display:flex;gap:10px;align-items:center}
+.lv{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mute)}
+.lv li.on{color:var(--ink)}
+.log{font-size:13px;list-style:none;padding:0;margin:0}
+.log li{padding:4px 0;border-bottom:1px solid #1d2822}
+.log time{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+.log .w{color:var(--fire2)}.log .g{color:#9fe0c8}.log .l{color:#c8b8ff}
+.modal{position:fixed;inset:0;background:rgba(5,8,6,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.mbox{background:var(--deep);border:2px solid var(--fire);border-radius:8px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:18px 20px}
+.mbox h2{font-size:30px;color:var(--fire2);margin-bottom:8px}
+.mbox p{margin:0 0 10px}
+.mbox .card p{color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><canvas id="logo" width="16" height="16" aria-hidden="true"></canvas><b>Cronoforja</b><span>Atlas vivo · rebanada jugable</span></div>
+  <div class="chips"><span class="chip hot" id="eraChip"></span><span class="chip" id="clock"></span><span class="chip eco" id="memChip"></span></div>
+  <div class="speed" role="group" aria-label="Velocidad del tiempo"><button class="btn sm on" data-speed="1">×1</button><button class="btn sm" data-speed="3">×3</button><button class="btn sm" data-speed="10">×10</button></div>
+</header>
+<main class="wrap">
+  <section aria-label="Mundo">
+    <div class="resbar" id="resbar" aria-label="Recursos"></div>
+    <div class="mapbox" id="mapbox">
+      <canvas id="map" role="img" aria-label="Mapa del mundo en hexágonos. La Bruma gris cubre lo que aún no conoces."></canvas>
+      <div class="banner" id="banner" aria-live="polite"></div>
+      <div class="tip" id="tip"></div>
+      <div id="toasts" aria-live="polite"></div>
+    </div>
+    <div class="goal"><b>Objetivo</b><span id="goal"></span></div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <aside class="side" aria-label="Panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="sett" aria-selected="true">Asentamiento</button>
+      <button class="tab" role="tab" data-tab="map" aria-selected="false">Mapa<span class="bd" id="bd-map"></span></button>
+      <button class="tab" role="tab" data-tab="tech" aria-selected="false">Investigar<span class="bd" id="bd-tech"></span></button>
+      <button class="tab" role="tab" data-tab="people" aria-selected="false">Gente</button>
+      <button class="tab" role="tab" data-tab="chron" aria-selected="false">Crónica<span class="bd" id="bd-chron"></span></button>
+    </div>
+    <div id="panel" role="tabpanel"></div>
+  </aside>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Cronoforja"><div class="mbox" id="mbox"></div></div>
+
+<script>
+'use strict';
+// ================= utilidades =================
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function fmt(n) {
+  if (n == null || isNaN(n)) return '0';
+  const a = Math.abs(n);
+  if (Number.isInteger(n) && a < 1e4) return String(n);
+  if (a >= 1e6) return (n / 1e6).toFixed(2) + ' M';
+  if (a >= 1e4) return (n / 1e3).toFixed(1) + ' k';
+  if (a >= 100) return Math.floor(n).toString();
+  if (a >= 10) return n.toFixed(1);
+  if (a === 0) return '0';
+  return n.toFixed(a < 1 ? 2 : 1);
+}
+const fmtR = n => (n >= 0 ? '+' : '−') + fmt(Math.abs(n)) + '/s';
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + ' s'; };
+const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+
+// ================= datos =================
+const RES = {
+  comida: { n: 'Comida', c: '#d8a04a' }, madera: { n: 'Madera', c: '#8a5a32' }, obsidiana: { n: 'Obsidiana', c: '#6a5a92' },
+  herramientas: { n: 'Herramientas', c: '#a8b0b8' }, arcilla: { n: 'Arcilla', c: '#b0643a' }, vasijas: { n: 'Vasijas', c: '#d07a4a' },
+  sal: { n: 'Sal', c: '#eeeae0' }, cobre: { n: 'Cobre', c: '#e07a3a' }, estano: { n: 'Estaño', c: '#c9c9d2' }, bronce: { n: 'Bronce', c: '#c8923a' },
+  hierro: { n: 'Hierro', c: '#9a4030' }, carbon: { n: 'Carbón', c: '#3a3a40' },
+  ideas: { n: 'Ideas', c: '#ffc46b', nocap: 1 }, ecos: { n: 'Ecos', c: '#19e0c0', nocap: 1 },
+};
+const RORDER = Object.keys(RES);
+const MK = { obsidiana: ['#3a2e4a', '#b08ae0'], madera: ['#7a4a2a', '#c08a5a'], arcilla: ['#a0603a', '#e09a6a'], sal: ['#d8d6ce', '#ffffff'], cobre: ['#c86a2a', '#4fc08a'], estano: ['#9a9aa8', '#f0f0f6'], hierro: ['#8a3a2a', '#d07a5a'], carbon: ['#26262c', '#6a6a78'] };
+const BIOME = { mar: 'Mar', costa: 'Costa', pradera: 'Pradera', selva: 'Selva', colina: 'Colinas', monte: 'Montañas', desierto: 'Desierto' };
+const PRATE = { obsidiana: .3, madera: .45, arcilla: .25, sal: .15, cobre: .2, estano: .08, hierro: .25, carbon: .25 };
+const PREQ = { obsidiana: 'senderos', madera: 'senderos', arcilla: 'alfareria', sal: 'senderos', cobre: 'fundicion', estano: 'fundicion', hierro: 'siderurgia', carbon: 'siderurgia' };
+
+const BLD = {
+  choza: { n: 'Choza', cost: { madera: 12 }, house: 1, wood: 1, d: 'La gente llega sola si hay techo y comida.' },
+  recolectores: { n: 'Recolectores', of: 'Recolector', cost: { madera: 6 }, jobs: 2, out: { comida: .3 }, wood: 1 },
+  lenadores: { n: 'Leñadores', of: 'Leñador', cost: { comida: 12 }, jobs: 2, out: { madera: .25 }, wood: 1 },
+  fogata: { n: 'Fogata', of: 'Guardafuegos', req: 'fuego', cost: { madera: 15 }, jobs: 1, one: 1, d: 'Con guardafuegos: +15 % de producción y más ideas.' },
+  taller: { n: 'Taller de talla', of: 'Tallador', req: 'talla', cost: { madera: 20 }, jobs: 2, inp: { obsidiana: .2, madera: .05 }, out: { herramientas: .1 }, wood: 1 },
+  cazadero: { n: 'Cazadero', of: 'Cazador', req: 'talla', cost: { madera: 20, herramientas: 3 }, jobs: 2, out: { comida: .55 }, wood: 1 },
+  almacen: { n: 'Almacén', req: 'campamento', cost: { madera: 40, obsidiana: 15 }, wood: 1, d: '+120 de capacidad para todo.' },
+  alfar: { n: 'Alfar', of: 'Alfarero', req: 'alfareria', cost: { madera: 25, obsidiana: 10 }, jobs: 2, inp: { arcilla: .2, madera: .05 }, out: { vasijas: .12 } },
+  pozo: { n: 'Pozo', req: 'alfareria', cost: { obsidiana: 15, arcilla: 10 }, one: 1, d: 'Mucho menos riesgo de fiebre, y nadie muere de ella.' },
+  campo: { n: 'Campos', of: 'Agricultor', req: 'agricultura', cost: { madera: 25, herramientas: 6 }, jobs: 3, out: { comida: .7 } },
+  granero: { n: 'Granero', req: 'agricultura', cost: { madera: 45, arcilla: 15 }, one: 1, wood: 1, d: '+250 de comida; la sequía pega menos.' },
+  brigada: { n: 'Brigada de agua', req: 'aldea', cost: { madera: 30, arcilla: 10 }, one: 1, d: 'Los incendios pegan 70 % menos.' },
+  escribas: { n: 'Casa de escribas', of: 'Escriba', req: 'escritura', cost: { madera: 35, arcilla: 12 }, jobs: 2, out: { ideas: .18 }, wood: 1 },
+  escuela: { n: 'Casa de oficios', req: 'escritura', cost: { madera: 60, herramientas: 15, arcilla: 15 }, one: 1, d: 'Experiencia ×2 y permite maestros.' },
+  hornoCobre: { n: 'Horno de cobre', of: 'Fundidor', req: 'fundicion', cost: { madera: 50, obsidiana: 25, arcilla: 15 }, jobs: 2, inp: { cobre: .12, madera: .07 }, out: { herramientas: .22 } },
+  fundicion: { n: 'Fundición de bronce', of: 'Fundidor', req: 'bronce', cost: { madera: 70, herramientas: 20, arcilla: 20 }, jobs: 2, inp: { cobre: .12, estano: .04, madera: .08 }, out: { bronce: .07 } },
+  mercado: { n: 'Mercado', of: 'Mercader', req: 'mercado', cost: { madera: 80, herramientas: 25, arcilla: 25 }, jobs: 2, one: 1, wood: 1, d: 'Ideas +30 % y necesidades +15 %. Con 16 habitantes, Villa.' },
+};
+const UIORDER = ['choza', 'recolectores', 'lenadores', 'fogata', 'taller', 'cazadero', 'almacen', 'alfar', 'pozo', 'campo', 'granero', 'brigada', 'escribas', 'escuela', 'hornoCobre', 'fundicion', 'mercado'];
+const JOBORDER = ['recolectores', 'cazadero', 'campo', 'lenadores', 'fogata', 'taller', 'alfar', 'escribas', 'fundicion', 'hornoCobre', 'mercado'];
+const RANKS = ['Aprendiz', 'Oficial', 'Maestro'], RANKP = ['aprendices', 'oficiales', 'maestros'], RF = [.6, 1, 1.4];
+
+const TIERS = [
+  { n: 'Campamento', p: 'Clanes', bonus: 0, ideas: 1, needs: {}, ok: () => true },
+  { n: 'Aldea', p: 'Aldeanos', bonus: .3, ideas: 1.6, needs: { vasijas: .003, sal: .003 }, ok: s => has('aldea') && s.pop >= 8 },
+  { n: 'Villa', p: 'Artesanos', bonus: .7, ideas: 2.6, needs: { vasijas: .003, sal: .003, herramientas: .004, bronce: .001 }, ok: s => has('mercado') && s.pop >= 16 && s.b.mercado },
+];
+
+const TECH = [
+  { id: 'fuego', n: 'Fuego', e: 0, c: 10, req: [], d: 'Fogata: +15 % de producción e ideas.' },
+  { id: 'talla', n: 'Talla de obsidiana', e: 0, c: 15, req: [], d: 'Taller de talla (herramientas) y cazadero.' },
+  { id: 'senderos', n: 'Senderos', e: 0, c: 20, req: [], d: 'Puestos de extracción unidos por rutas a pie (alcance 6).' },
+  { id: 'campamento', n: 'Campamento', e: 0, c: 32, req: ['fuego'], d: 'Fundar asentamientos nuevos y almacenes.' },
+  { id: 'ecos', n: 'Lectura de Ecos', e: 0, c: 26, ecos: 2, req: [], d: 'Las ruinas dan 50 % más Ecos.' },
+  { id: 'agricultura', n: 'Agricultura', e: 1, c: 60, req: ['talla'], d: 'Campos y granero.' },
+  { id: 'alfareria', n: 'Alfarería', e: 1, c: 60, req: ['fuego'], d: 'Alfar (vasijas), pozo y puestos de arcilla.' },
+  { id: 'canoas', n: 'Canoas', e: 1, c: 70, req: ['senderos'], d: 'Rutas 60 % más capaces; alcance 9.' },
+  { id: 'aldea', n: 'Aldea', e: 1, c: 90, req: ['campamento', 'agricultura'], d: 'Con 8 habitantes, un asentamiento sube a Aldea: produce más y pide vasijas y sal. Brigada de agua.' },
+  { id: 'escritura', n: 'Escritura', e: 1, c: 100, ecos: 2, req: ['ecos', 'alfareria'], d: 'Ideas +25 %, casa de escribas y casa de oficios.' },
+  { id: 'fundicion', n: 'Fundición de cobre', e: 2, c: 160, ecos: 4, req: ['alfareria'], d: 'Horno de cobre; puestos de cobre y estaño.' },
+  { id: 'carretas', n: 'Rueda y carretas', e: 2, c: 180, req: ['canoas'], d: 'Rutas al 250 %; alcance 14.' },
+  { id: 'mercado', n: 'Mercado', e: 2, c: 200, req: ['aldea'], d: 'Mercado: ideas +30 %; con 16 habitantes, Villa.' },
+  { id: 'cartografia', n: 'Cartografía', e: 2, c: 160, req: ['escritura'], d: 'Exploradores: +1 de radio y +2 de alcance.' },
+  { id: 'bronce', n: 'Aleación de bronce', e: 2, c: 230, ecos: 6, req: ['fundicion'], d: 'Fundición de bronce: cobre + estaño. 10 de bronce abren el Pliegue.' },
+  { id: 'siderurgia', n: 'Siderurgia', e: 3, c: 520, ecos: 10, needB: 10, req: ['bronce', 'carretas'], d: 'Necesita 10 de bronce fundido. Hierro y carbón. Cierra esta rebanada del juego.' },
+  { id: 'molinos', n: 'Molinos', e: 3, soon: 1, req: [] }, { id: 'velero', n: 'Velero', e: 3, soon: 1, req: [] }, { id: 'gremios', n: 'Gremios', e: 3, soon: 1, req: [] }, { id: 'matematicas', n: 'Matemáticas', e: 3, soon: 1, req: [] },
+];
+const TBY = Object.fromEntries(TECH.map(t => [t.id, t]));
+const ERAS = ['Piedra', 'Barro', 'Bronce', 'Hierro'];
+
+const CHARS = {
+  nayeli: { n: 'Nayeli', r: 'líder del Ojo', sp: 24, hint: '', lv: ['+10 % de producción en el Ojo', 'La gente llega el doble de rápido', 'Fundadora: cada asentamiento nuevo arranca con 10 habitantes'] },
+  remedios: { n: 'Doña Remedios', r: 'curandera', sp: 30, hint: 'Llega con la primera fiebre.', lv: ['La fiebre dura menos y enferma a menos gente', 'Hervir el agua no cuesta nada', 'Nadie muere de fiebre'] },
+  tobias: { n: 'Tobías Cal', r: 'maestro constructor', sp: 31, hint: 'Aparece cuando un asentamiento llega a Aldea.', lv: ['Edificios 15 % más baratos', 'Los incendios destruyen la mitad', 'Almacenes y granero 50 % más grandes'] },
+  itzel: { n: 'Itzel Rumbo', r: 'cartógrafa', sp: 29, hint: 'Está en alguna ruina lejana.', lv: ['Exploradores despejan 1 hexágono más', 'Explorar es 40 % más rápido y barato', 'Ves yacimientos a través de la Bruma cerca de tus asentamientos'] },
+  bruno: { n: 'Bruno Ferrán', r: 'fundidor', sp: 32, hint: 'Llega con el primer horno de cobre.', lv: ['Hornos y fundiciones +25 %', 'Gastan 25 % menos mineral', 'Las minas no se derrumban'] },
+};
+const RELICS = {
+  sello: { n: 'Sello del escriba', d: '+0.1 ideas/s por cada 10 habitantes.' },
+  brujula: { n: 'Brújula de cobre', d: 'Rutas 25 % más capaces.' },
+  engrane: { n: 'Engrane antiguo', d: 'Talleres, hornos y fundiciones ×1.5.' },
+  semilla: { n: 'Semilla dorada', d: 'Campos +40 %.' },
+  lampara: { n: 'Lámpara de los Relojeros', d: 'Exploradores despejan 1 hexágono más.' },
+  piedra: { n: 'Piedra del Ojo', d: 'Cada asentamiento ancla 1 hexágono más contra la Bruma.' },
+  cantaro: { n: 'Cántaro sin fondo', d: 'Las Aldeas gastan la mitad de vasijas.' },
+  campana: { n: 'Campana de alarma', d: 'Los avisos de crisis llegan con el doble de tiempo y pegan 25 % menos.' },
+};
+const PERKS = {
+  manos: { n: 'Manos sabias', d: '+10 % a toda la producción por nivel.', max: 5, cost: l => l + 1 },
+  mapa: { n: 'Mapa recordado', d: 'El Ojo despeja 1 hexágono más de Bruma por nivel.', max: 2, cost: l => 2 + l * 2 },
+  rutas: { n: 'Rutas conocidas', d: 'El primer puesto de cada mundo es gratis.', max: 1, cost: () => 2 },
+  oficios: { n: 'Oficios heredados', d: 'Los oficios nuevos empiezan como Oficial.', max: 1, cost: () => 3 },
+  biblioteca: { n: 'Biblioteca de Ecos', d: 'Conservas 25 % de los Ecos al plegar.', max: 1, cost: () => 2 },
+  fundadores: { n: 'Fundadores', d: 'Los perfiles de fundación y los planos cuestan la mitad.', max: 1, cost: () => 3 },
+  prisa: { n: 'Prisa de la historia', d: 'Lo que ya investigaste en otro mundo cuesta 30 % menos.', max: 1, cost: () => 3 },
+};
+const LORE = [
+  'Una tablilla con el valle dibujado desde arriba, como si alguien lo hubiera visto desde el cielo.',
+  'Un engrane de metal que no se oxida. Nadie en el Ojo sabe fundir algo así.',
+  'Pinturas de gente alrededor de un anillo enorme. Todos miran hacia arriba.',
+  'Una lista de nombres. Algunos son de gente del Ojo que todavía vive.',
+  'Una frase grabada: «ganar tiempo». Debajo, alguien la tachó.',
+  'Restos de un camino recto, más recto que cualquiera que sepas trazar.',
+  'Una caja con una luz que todavía parpadea, muy débil.',
+  'Un mapa del mundo sin Bruma. Hay ciudades donde ahora solo hay gris.',
+];
+const NAMES = ['El Ojo', 'Ribera Baja', 'Vado Gris', 'Monte Rojo', 'Hondonada', 'Puerto Sal', 'Colina Parda', 'Llano Negro', 'Costa Vidrio', 'Selva Alta', 'Arenal', 'Cumbre Fría'];
+const INTS = { tranquilo: { n: 'Tranquilo', f: .55, d: .6 }, normal: { n: 'Normal', f: 1, d: 1 }, duro: { n: 'Duro', f: 1.5, d: 1.4 } };
+const GOALS = [
+  ['Pon leñadores a trabajar en el Ojo (pestaña Asentamiento)', () => R.setts[0].b.lenadores >= 1],
+  ['Construye una segunda choza para que llegue más gente', () => R.setts[0].b.choza >= 2],
+  ['Investiga el Fuego (pestaña Investigar)', () => has('fuego')],
+  ['Investiga los Senderos', () => has('senderos')],
+  ['Haz clic en la Bruma gris y manda un explorador', () => R.stats.explored >= 1],
+  ['Construye un puesto sobre la obsidiana (punto morado del mapa)', () => R.posts.length >= 1],
+  ['Investiga la Talla y construye un taller de talla: ahí se hacen las herramientas', () => R.setts.some(s => s.b.taller)],
+  ['Excava una ruina para conseguir Ecos', () => R.stats.ruins >= 1],
+  ['Investiga Campamento y funda un segundo asentamiento', () => R.setts.length >= 2],
+  ['Domina la Edad de Piedra (todas sus tecnologías)', () => R.eraDone[0]],
+  ['Haz que un asentamiento llegue a Aldea', () => R.setts.some(s => s.tier >= 1)],
+  ['Cubre las necesidades de una Aldea: vasijas y sal', () => R.setts.some(s => s.tier >= 1 && s.sat > .9)],
+  ['Domina la Edad del Barro', () => R.eraDone[1]],
+  ['Trae cobre y estaño de lejos', () => R.posts.some(p => p.res === 'cobre') && R.posts.some(p => p.res === 'estano')],
+  ['Funde 10 de bronce', () => R.stats.bronce >= 10],
+  ['Pliega el tiempo (Crónica) o investiga la Siderurgia', () => has('siderurgia')],
+];
+
+// ================= geometría del mapa =================
+const COLS = 34, ROWS = 22, NC = COLS * ROWS, MW = COLS * 16 + 8, MH = (ROWS - 1) * 12 + 16;
+const MASK = [2, 6, 10, 14, 16, 16, 16, 16, 16, 16, 16, 16, 14, 10, 6, 2];
+const cx = i => (i % COLS) * 16 + (((i / COLS) | 0) & 1) * 8 + 8;
+const cy = i => ((i / COLS) | 0) * 12 + 8;
+const cube = i => { const c = i % COLS, r = (i / COLS) | 0, q = c - ((r - (r & 1)) >> 1); return [q, r, -q - r]; };
+const hd = (a, b) => { const A = cube(a), B = cube(b); return Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1]), Math.abs(A[2] - B[2])); };
+const NB = [];
+for (let i = 0; i < NC; i++) {
+  const c = i % COLS, r = (i / COLS) | 0;
+  const off = (r & 1) ? [[1, 0], [-1, 0], [1, -1], [0, -1], [1, 1], [0, 1]] : [[1, 0], [-1, 0], [0, -1], [-1, -1], [0, 1], [-1, 1]];
+  NB[i] = off.map(([dc, dr]) => [c + dc, r + dr]).filter(([a, b]) => a >= 0 && b >= 0 && a < COLS && b < ROWS).map(([a, b]) => b * COLS + a);
+}
+const OWN = new Int16Array(MW * MH).fill(-1);
+for (let i = 0; i < NC; i++) { const x = cx(i) - 8, y = cy(i) - 8; for (let j = 0; j < 16; j++) { const w = MASK[j], x0 = x + 8 - w / 2; for (let k = 0; k < w; k++) OWN[(y + j) * MW + x0 + k] = i; } }
+const OUT = [];
+{ const m = []; for (let j = 0; j < 16; j++) { m[j] = []; const w = MASK[j], x0 = 8 - w / 2; for (let k = 0; k < 16; k++) m[j][k] = k >= x0 && k < x0 + w; }
+  for (let j = 0; j < 16; j++) for (let k = 0; k < 16; k++) if (m[j][k] && (j === 0 || j === 15 || k === 0 || k === 15 || !m[j - 1][k] || !m[j + 1][k] || !m[j][k - 1] || !m[j][k + 1])) OUT.push([k, j]); }
+
+function mkHash(seed) { return (x, y, k) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(k | 0, 1442695041) + seed) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }; }
+function mkNoise(H) { return (x, y, k) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); const a = H(xi, yi, k), b = H(xi + 1, yi, k), c = H(xi, yi + 1, k), d = H(xi + 1, yi + 1, k); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }; }
+
+function genWorld(seed) {
+  const H = mkHash(seed), vn = mkNoise(H);
+  const fbm = (x, y, k) => vn(x, y, k) * .55 + vn(x * 2.1, y * 2.1, k + 7) * .3 + vn(x * 4.3, y * 4.3, k + 13) * .15;
+  const cells = [];
+  for (let i = 0; i < NC; i++) {
+    const c = i % COLS, r = (i / COLS) | 0, nx = (c + .5) / COLS, ny = (r + .5) / ROWS, edge = Math.min(nx, 1 - nx, ny, 1 - ny);
+    const e = fbm(c * .15, r * .17, 1) - (edge < .12 ? (.12 - edge) * 2.8 : 0), m = fbm(c * .2, r * .2, 50), vo = fbm(c * .33, r * .33, 90);
+    const b = e < .41 ? 'mar' : e < .45 ? 'costa' : e > .67 ? 'monte' : e > .6 ? 'colina' : m > .58 ? 'selva' : m < .38 ? 'desierto' : 'pradera';
+    cells.push({ i, b, vo, res: null, ruin: false, volc: false, h: H(c, r, 777) });
+  }
+  const RULES = { monte: [['cobre', .2], ['estano', .06]], colina: [['hierro', .22], ['carbon', .14]], selva: [['madera', .25]], pradera: [['arcilla', .1], ['carbon', .05], ['madera', .08]], desierto: [['sal', .08]], costa: [['sal', .2], ['arcilla', .1]] };
+  cells.forEach(k => { if (k.b === 'monte' && k.vo > .6) { k.res = 'obsidiana'; k.volc = true; return; } let acc = 0; const v = H(k.i, 3, 333); for (const [res, p] of RULES[k.b] || []) { acc += p; if (v < acc) { k.res = res; break; } } });
+  const land = k => k.b !== 'mar';
+  let pool = cells.filter(k => ['pradera', 'colina', 'selva'].includes(k.b) && NB[k.i].filter(j => land(cells[j])).length >= 5);
+  if (!pool.length) pool = cells.filter(land);
+  const tx = COLS * .36, ty = ROWS * .5, dd = k => Math.hypot(k.i % COLS - tx, ((k.i / COLS) | 0) - ty);
+  pool.sort((a, b) => dd(a) - dd(b));
+  const start = pool[0].i; cells[start].res = null;
+  const ensure = (res, d0, d1, n, biomes) => {
+    const inR = k => k.i !== start && hd(k.i, start) >= d0 && hd(k.i, start) <= d1;
+    let have = cells.filter(k => k.res === res && inR(k)).length;
+    for (const list of [cells.filter(k => !k.res && inR(k) && biomes.includes(k.b)), cells.filter(k => !k.res && inR(k) && land(k))]) {
+      list.sort((a, b) => a.h - b.h);
+      for (const k of list) { if (have >= n) break; k.res = res; have++; }
+    }
+  };
+  ensure('obsidiana', 1, 2, 1, ['monte', 'colina', 'pradera', 'selva']);
+  ensure('madera', 1, 3, 2, ['selva', 'pradera']);
+  ensure('arcilla', 2, 5, 2, ['pradera', 'costa', 'selva']);
+  ensure('sal', 3, 7, 1, ['costa', 'desierto']);
+  ensure('cobre', 5, 9, 2, ['monte', 'colina']);
+  ensure('estano', 9, 14, 1, ['monte', 'colina']);
+  ensure('hierro', 6, 12, 2, ['colina', 'monte']);
+  ensure('carbon', 7, 13, 2, ['colina', 'pradera']);
+  const rc = cells.filter(k => land(k) && !k.res && k.i !== start && hd(k.i, start) >= 2).sort((a, b) => a.h - b.h);
+  const placed = [];
+  const near = cells.filter(k => land(k) && !k.res && k.i !== start && hd(k.i, start) >= 2 && hd(k.i, start) <= 3).sort((a, b) => a.h - b.h)[0];
+  if (near) { near.ruin = true; placed.push(near.i); }
+  for (const k of rc) { if (placed.length >= 14) break; if (placed.some(j => hd(j, k.i) < 3)) continue; k.ruin = true; placed.push(k.i); }
+  return { seed, cells, start, sea: cells.filter(k => k.b === 'mar').map(k => k.i) };
+}
+
+// ================= estado =================
+const KEY = 'cronoforja-civ-run-v1', MKEY = 'cronoforja-civ-meta-v1';
+let W, R, M;
+const SEEN = new Uint8Array(NC), FRONT = new Uint8Array(NC), FDIST = new Uint8Array(NC);
+let seenDirty = true;
+function freshMeta() { return { mem: 0, memTotal: 0, perks: {}, pliegues: 0, known: {}, chars: {}, int: 'normal', intro: false, seedBase: (Math.random() * 1e9) | 0 }; }
+function newSett(id, cell, name, pop) { return { id, cell, name, pop, b: { choza: 1, recolectores: 1 }, xp: {}, paused: {}, grow: 0, starve: 0, sick: 0, sickEnd: 0, fireEnd: 0, lowSat: 0, tier: 0, sat: 1 }; }
+function freshRun(seed) {
+  return {
+    v: 1, seed, t: 0, nextId: 1, res: { comida: 40, madera: 25, ideas: 0, ecos: 0 }, ever: { comida: 1, madera: 1, ideas: 1 }, techs: {}, eraBonus: 0, eraDone: [false, false, false],
+    setts: [newSett(0, W.start, 'El Ojo', 4)], posts: [], explored: [], faros: [], explorers: [], digs: [], ruinsDone: {}, relics: [], met: { nayeli: 1 }, away: {},
+    cr: { next: 230, warn: null, act: [] }, quarantine: 0, sequia: 0, freePost: 0,
+    stats: { ideasTotal: 0, bronce: 0, crises: 0, ruins: 0, explored: 0 }, goal: 0, log: [], sel: { cell: null, sett: 0 }, finished: false, lastSave: Date.now(),
+  };
+}
+const has = t => !!R.techs[t];
+const hasRelic = r => R.relics.includes(r);
+const charOn = (id, l = 1) => !!R.met[id] && (M.chars[id] || 1) >= l && !((R.away[id] || 0) > R.t);
+const INT = () => INTS[M.int] || INTS.normal;
+const sett = id => R.setts.find(s => s.id === id);
+// Reserva para obras: los talleres solo usan lo que sobra de esto, para que siempre se pueda construir.
+const HUTMAX = [5, 9, 14], RESERVA = { obsidiana: 30, arcilla: 25, cobre: 20, madera: 20 };
+const reserva = r => RESERVA[r] || 0;
+const housing = s => 2 + (s.b.choza || 0) * (4 + s.tier);
+const gMult = () => 1 + .1 * (M.perks.manos || 0);
+function capOf(r) {
+  if (RES[r].nocap) return Infinity;
+  let c = r === 'comida' ? 200 : 120, alm = 0, gr = 0;
+  for (const s of R.setts) { alm += s.b.almacen || 0; gr += s.b.granero || 0; }
+  c += alm * 120; if (r === 'comida') c += gr * 250;
+  if (charOn('tobias', 3)) c *= 1.5;
+  return c;
+}
+function add(r, a) {
+  if (!(a > 0)) return;
+  const cur = R.res[r] || 0, cap = capOf(r);
+  if (r === 'ideas') R.stats.ideasTotal += a;
+  if (cur >= cap) return;
+  const nv = Math.min(cap, cur + a);
+  if (r === 'bronce') R.stats.bronce += nv - cur;
+  R.res[r] = nv; R.ever[r] = 1;
+}
+const canPay = c => { for (const k in c) if ((R.res[k] || 0) < c[k] - 1e-9) return false; return true; };
+const pay = c => { for (const k in c) R.res[k] -= c[k]; };
+const SRC = {
+  comida: 'Recolectores, cazadero o campos; también recolectando a mano en el Ojo.',
+  madera: 'Leñadores en el asentamiento, o un puesto sobre un bosque.',
+  obsidiana: 'Un puesto sobre obsidiana (punto morado, cerca de volcanes). Requiere Senderos. Los talleres guardan 30 para construir.',
+  herramientas: 'Taller de talla (investiga Talla de obsidiana): convierte obsidiana y madera en herramientas. Más adelante, el horno de cobre.',
+  arcilla: 'Un puesto sobre arcilla (punto café). Requiere Alfarería.',
+  vasijas: 'Alfar: convierte arcilla en vasijas. Requiere Alfarería.',
+  sal: 'Un puesto sobre sal (punto blanco, en costa o desierto). Requiere Senderos.',
+  cobre: 'Un puesto sobre cobre (punto naranja con verde, en montañas). Requiere Fundición de cobre.',
+  estano: 'Un puesto sobre estaño (punto gris claro, escaso y lejos). Requiere Fundición de cobre.',
+  bronce: 'Fundición de bronce: cobre + estaño + madera. Requiere Aleación de bronce.',
+  hierro: 'Un puesto sobre hierro (colinas). Requiere Siderurgia.',
+  carbon: 'Un puesto sobre carbón (colinas). Requiere Siderurgia.',
+  ideas: 'Las genera la gente; más con fogata, escritura, escribas y mercado.',
+  ecos: 'Excavando ruinas (puntos turquesa en el mapa) y superando o evitando crisis.',
+};
+function missHint(c) { for (const k in c) if ((R.res[k] || 0) < c[k] - 1e-9) return `Falta ${RES[k].n.toLowerCase()}: ${SRC[k]}`; return ''; }
+const costStr = c => (Object.entries(c).filter(([, v]) => v > 0).map(([k, v]) => `<span data-need="${k}" data-v="${v}" title="${SRC[k]}">${fmt(v)} ${RES[k].n.toLowerCase()}</span>`).join(' · ') || 'gratis') + `<span class="hint" data-live="${L(() => missHint(c))}"></span>`;
+const costPlain = c => Object.entries(c).map(([k, v]) => `${v} ${RES[k].n.toLowerCase()}`).join(', ');
+function log(txt, c) { R.log.unshift({ t: R.t, txt, c }); if (R.log.length > 90) R.log.length = 90; }
+function meet(id) {
+  if (R.met[id]) return;
+  R.met[id] = 1; M.chars[id] = M.chars[id] || 1;
+  log(`${CHARS[id].n} se une a ti: ${CHARS[id].r}.`, 'g'); flash(`${CHARS[id].n} se une`); saveMeta();
+}
+function away(id, sec) { R.away[id] = R.t + sec; log(`${CHARS[id].n} queda fuera un rato.`, 'w'); }
+
+// ================= rangos y edificios =================
+function rankOf(s, k) { const per = (s.xp[k] || 0) / Math.max(1, s.b[k] || 1); if (per >= 1200 && s.b.escuela) return 2; if (per >= 240) return 1; return 0; }
+function rankProg(s, k) { const per = (s.xp[k] || 0) / Math.max(1, s.b[k] || 1), r = rankOf(s, k); if (r === 0) return per / 240; if (r === 1) return s.b.escuela ? (per - 240) / 960 : 1; return 1; }
+function bCost(s, k) { const B = BLD[k], n = s.b[k] || 0, m = (B.one ? 1 : Math.pow(1.17, n)) * (charOn('tobias') ? .85 : 1); const c = {}; for (const r in B.cost) c[r] = Math.ceil(B.cost[r] * m); return c; }
+function build(sid, k) {
+  const s = sett(sid), B = BLD[k];
+  if (!s || (B.req && !has(B.req)) || (B.one && s.b[k]) || (k === 'choza' && s.b.choza >= HUTMAX[s.tier])) return;
+  const c = bCost(s, k); if (!canPay(c)) return;
+  pay(c); s.b[k] = (s.b[k] || 0) + 1;
+  if (M.perks.oficios && B.jobs) s.xp[k] = Math.max(s.xp[k] || 0, 240 * s.b[k]);
+  if (k === 'hornoCobre') meet('bruno');
+  floatAt(s.cell, '+ ' + B.n, '#ffc46b'); log(`${s.name}: construiste ${B.n.toLowerCase()}.`); render(true);
+}
+const woodCount = s => Object.entries(s.b).reduce((a, [k, v]) => a + (BLD[k] && BLD[k].wood ? v : 0), 0);
+function bDesc(k) {
+  const B = BLD[k], p = [];
+  if (B.jobs) p.push(`${B.jobs} empleos`);
+  if (B.out) p.push('cada quien hace ' + Object.entries(B.out).map(([r, v]) => `${v}/s de ${RES[r].n.toLowerCase()}`).join(', '));
+  if (B.inp) p.push('usando ' + Object.entries(B.inp).map(([r, v]) => `${v}/s de ${RES[r].n.toLowerCase()}`).join(' y '));
+  if (B.d) p.push(B.d);
+  return p.join(' · ');
+}
+function bStatus(s, k) {
+  const B = BLD[k];
+  if (s.paused[k]) return 'en pausa';
+  const w = (s.w && s.w[k]) || 0, want = (s.b[k] || 0) * B.jobs;
+  if (w < want) return 'faltan trabajadores';
+  if (s.short && s.short[k]) { const r = s.short[k], q = R.res[r] || 0; return q > 0 && q <= reserva(r) + .5 ? `esperando: se guardan ${reserva(r)} de ${RES[r].n.toLowerCase()} para construir` : `falta ${RES[r].n.toLowerCase()} (${SRC[r]})`; }
+  if (B.out && Object.keys(B.out).every(r => !RES[r].nocap && (R.res[r] || 0) >= capOf(r) * .97)) return 'almacén lleno: en pausa';
+  return 'trabajando';
+}
+
+// ================= Bruma =================
+const anchorR = s => 2 + R.eraBonus + (s.id === 0 ? (M.perks.mapa || 0) : 0) + (hasRelic('piedra') ? 1 : 0);
+function computeSeen() {
+  SEEN.fill(0);
+  for (const i of R.explored) SEEN[i] = 1;
+  for (const i of R.faros) SEEN[i] = 2;
+  for (const s of R.setts) { const r = anchorR(s); for (let i = 0; i < NC; i++) if (hd(i, s.cell) <= r) SEEN[i] = 2; }
+  const pr = 1 + Math.floor(R.eraBonus / 2);
+  for (const p of R.posts) for (let i = 0; i < NC; i++) if (hd(i, p.cell) <= pr) SEEN[i] = 2;
+  FRONT.fill(0); FDIST.fill(9);
+  let q = [];
+  for (let i = 0; i < NC; i++) if (!SEEN[i] && NB[i].some(j => SEEN[j])) { FRONT[i] = 1; FDIST[i] = 1; q.push(i); }
+  for (let d = 2; d < 6 && q.length; d++) { const nq = []; for (const i of q) for (const j of NB[i]) if (!SEEN[j] && FDIST[j] > d) { FDIST[j] = d; nq.push(j); } q = nq; }
+  seenDirty = false;
+}
+const cellsWithin = (c, r) => { const o = []; for (let i = 0; i < NC; i++) if (hd(i, c) <= r) o.push(i); return o; };
+function reveal(c, r) { const set = new Set(R.explored); for (const i of cellsWithin(c, r)) set.add(i); R.explored = [...set]; seenDirty = true; }
+const unanchored = () => R.explored.filter(i => SEEN[i] === 1);
+function nearestSett(i) { let best = R.setts[0], bd = 1e9; for (const s of R.setts) { const d = hd(s.cell, i); if (d < bd) { bd = d; best = s; } } return [best, bd]; }
+const itzelSees = i => charOn('itzel', 3) && nearestSett(i)[1] <= 4;
+
+// ================= exploración, puestos, asentamientos, ruinas =================
+const exRange = () => 5 + (has('cartografia') ? 2 : 0) + (has('canoas') ? 1 : 0);
+const exRadius = () => Math.min(3, 1 + (has('cartografia') ? 1 : 0) + (hasRelic('lampara') ? 1 : 0) + (charOn('itzel') ? 1 : 0));
+const exCost = d => ({ comida: Math.ceil((10 + 2 * d) * (charOn('itzel', 2) ? .6 : 1)) });
+const exDur = d => (3 + 1.1 * d) * (charOn('itzel', 2) ? .6 : 1);
+function explore(i) {
+  if (SEEN[i]) return;
+  const [s, d] = nearestSett(i);
+  if (d > exRange() || R.explorers.length >= R.setts.length) return;
+  const c = exCost(d); if (!canPay(c)) return;
+  pay(c); R.explorers.push({ from: s.cell, to: i, t0: R.t, dur: exDur(d) });
+  log(`Un explorador sale de ${s.name} hacia la Bruma.`); render(true);
+}
+const routeRange = () => has('carretas') ? 14 : has('canoas') ? 9 : 6;
+const routeCap = d => (has('carretas') ? .9 : has('canoas') ? .56 : .35) * (hasRelic('brujula') ? 1.25 : 1) * 8 / (8 + d);
+const routeName = () => has('carretas') ? 'carretas' : has('canoas') ? 'canoas' : 'a pie';
+const postAt = i => R.posts.find(p => p.cell === i);
+function postCost(res, d) { if (R.freePost) return {}; const m = Math.pow(1.12, R.posts.length); const c = { madera: Math.ceil((16 + 3 * d) * m) }; if (res !== 'obsidiana' && res !== 'madera') c.herramientas = Math.ceil(4 * m); return c; }
+function canPostHere(i) {
+  const k = W.cells[i];
+  if (!k.res || !SEEN[i] || postAt(i) || R.setts.some(s => s.cell === i)) return 'no';
+  if (!has('senderos')) return 'Para construir puestos necesitas Senderos.';
+  const tq = PREQ[k.res]; if (tq && !has(tq)) return `Para extraer ${RES[k.res].n.toLowerCase()} necesitas ${TBY[tq].n}.`;
+  const d = nearestSett(i)[1];
+  if (d > routeRange()) return `Está a ${d} hexágonos y tus rutas (${routeName()}) llegan a ${routeRange()}. Funda un asentamiento más cerca o mejora el transporte.`;
+  return null;
+}
+function buildPost(i) {
+  if (canPostHere(i)) return;
+  const k = W.cells[i], [s, d] = nearestSett(i), c = postCost(k.res, d);
+  if (!canPay(c)) return;
+  pay(c); R.freePost = 0;
+  R.posts.push({ cell: i, res: k.res, lvl: 1, from: s.id, dist: d, offEnd: 0 });
+  seenDirty = true; log(`Puesto de ${RES[k.res].n.toLowerCase()} unido a ${s.name} (${d} hexágonos).`, 'g'); floatAt(i, '+ puesto', '#ffc46b'); render(true);
+}
+const upCost = p => p.lvl === 1 ? { madera: 45, herramientas: 12 } : { madera: 110, herramientas: 35, arcilla: 20 };
+function upgradePost(i) { const p = postAt(i); if (!p || p.lvl >= 3) return; const c = upCost(p); if (!canPay(c)) return; pay(c); p.lvl++; log(`Puesto de ${RES[p.res].n.toLowerCase()} mejorado a nivel ${p.lvl}.`); render(true); }
+function reroute() { for (const p of R.posts) { const [s, d] = nearestSett(p.cell); if (d < p.dist) { p.from = s.id; p.dist = d; p._pts = null; } } }
+const foundCost = () => { const m = Math.pow(1.45, R.setts.length - 1); return { comida: Math.ceil(50 * m), madera: Math.ceil(40 * m), herramientas: Math.ceil(8 * m) }; };
+const foundRange = () => 7 + (has('canoas') ? 2 : 0) + (has('carretas') ? 3 : 0);
+function canFound(i) {
+  const k = W.cells[i];
+  if (!has('campamento')) return 'Necesitas investigar Campamento.';
+  if (!SEEN[i]) return 'Explora primero.';
+  if (k.b === 'mar') return 'No se puede fundar en el mar.';
+  if (postAt(i)) return 'Ya hay un puesto aquí.';
+  const d = nearestSett(i)[1];
+  if (d < 3) return 'Muy cerca de otro asentamiento (mínimo 3 hexágonos).';
+  if (d > foundRange()) return `Muy lejos: los colonos caminan hasta ${foundRange()} hexágonos.`;
+  return null;
+}
+// Perfiles de fundación: los colonos salen con un "kit" de edificios ya armado.
+const PERFILES = {
+  basico: { n: 'Campamento', req: 'campamento', b: { choza: 1, recolectores: 1 }, d: 'Lo mínimo: una choza y recolectores.' },
+  lenero: { n: 'Campamento leñero', req: 'campamento', b: { choza: 2, recolectores: 1, lenadores: 1 }, d: 'Llega con leñadores para construir solo.' },
+  taller: { n: 'Taller de talla', req: 'talla', b: { choza: 2, recolectores: 1, lenadores: 1, taller: 1 }, d: 'Hace herramientas desde el primer día. Ponlo junto a obsidiana.' },
+  granja: { n: 'Granja', req: 'agricultura', b: { choza: 3, recolectores: 1, lenadores: 1, campo: 1 }, d: 'Comida de sobra para crecer rápido.' },
+  alfarera: { n: 'Villa alfarera', req: 'alfareria', b: { choza: 3, recolectores: 1, lenadores: 1, alfar: 1, pozo: 1 }, d: 'Vasijas para las aldeas. Ponla junto a arcilla.' },
+  minera: { n: 'Campamento minero', req: 'fundicion', b: { choza: 3, recolectores: 1, lenadores: 2, hornoCobre: 1 }, d: 'Horno de cobre listo. Ponlo junto a las montañas.' },
+  fundidora: { n: 'Fundidora', req: 'bronce', b: { choza: 3, recolectores: 1, lenadores: 2, fundicion: 1 }, d: 'Bronce desde el primer día, cerca del cobre y el estaño.' },
+};
+const perfilB = pid => pid === 'plano' ? (M.plan && M.plan.b) : PERFILES[pid] && PERFILES[pid].b;
+const perfilOk = pid => pid === 'plano' ? !!(M.plan && has('campamento')) : !!PERFILES[pid] && has('campamento') && has(PERFILES[pid].req);
+// Precio del kit: cada edificio extra al 60 % de su costo base (30 % con Fundadores).
+function kitCost(b) {
+  const f = M.perks.fundadores ? .3 : .6, c = {};
+  for (const k in b) { const extra = b[k] - (k === 'choza' || k === 'recolectores' ? 1 : 0); if (extra <= 0 || !BLD[k] || (BLD[k].req && !has(BLD[k].req))) continue; for (const r in BLD[k].cost) c[r] = (c[r] || 0) + BLD[k].cost[r] * extra * f; }
+  for (const r in c) c[r] = Math.ceil(c[r]);
+  return c;
+}
+function foundCostP(pid) { const c = foundCost(), k = kitCost(perfilB(pid) || {}); for (const r in k) c[r] = (c[r] || 0) + k[r]; return c; }
+function found(i, pid = 'basico') {
+  if (canFound(i) || !perfilOk(pid)) return;
+  const c = foundCostP(pid); if (!canPay(c)) return;
+  pay(c);
+  const b = Object.assign({}, perfilB(pid));
+  for (const k in b) if (!BLD[k] || (BLD[k].req && !has(BLD[k].req))) delete b[k];
+  b.choza = clamp(b.choza || 1, 1, HUTMAX[0]); if (!b.recolectores) b.recolectores = 1;
+  const id = R.nextId++, name = NAMES[R.setts.length % NAMES.length];
+  let pop = Math.min(2 + b.choza * 4, 1 + b.choza * 2);
+  if (charOn('nayeli', 3)) pop = Math.max(pop, 10);
+  const s = newSett(id, i, name, pop); s.b = b;
+  if (M.perks.oficios) for (const k in b) if (BLD[k].jobs) s.xp[k] = 240 * b[k];
+  R.setts.push(s);
+  reroute(); seenDirty = true; R.sel.sett = id;
+  const pn = pid === 'plano' ? 'tu plano' : PERFILES[pid].n.toLowerCase();
+  log(`Fundaste ${name} (${pn}).`, 'g'); floatAt(i, name, '#9fe0c8'); render(true);
+}
+// Plano propio: copia los edificios de un asentamiento para fundar otros iguales. Se recuerda entre Pliegues.
+function savePlan(sid) {
+  const s = sett(sid); if (!s || !has('escritura')) return;
+  const b = {};
+  for (const k in s.b) if (s.b[k] > 0 && k !== 'almacen' && k !== 'mercado' && k !== 'escuela') b[k] = BLD[k].one ? 1 : s.b[k];
+  b.choza = Math.min(b.choza || 1, HUTMAX[0]);
+  M.plan = { from: s.name, b }; saveMeta();
+  log(`Guardaste el plano de ${s.name}: los asentamientos nuevos pueden fundarse iguales.`, 'g'); flash('Plano guardado'); render(true);
+}
+const planTxt = b => Object.entries(b).map(([k, v]) => { const n = BLD[k].n.toLowerCase(); return BLD[k].one || v === 1 ? n : v + ' ' + (n.endsWith('s') ? n : n + 's'); }).join(', ');
+const digCost = () => R.stats.ruins > 0 ? { comida: 20, herramientas: 3 } : { comida: 20 };
+function dig(i) {
+  const k = W.cells[i];
+  if (!k.ruin || R.ruinsDone[i] || !SEEN[i] || R.digs.some(g => g.cell === i)) return;
+  const c = digCost(); if (!canPay(c)) return;
+  pay(c); R.digs.push({ cell: i, t0: R.t, dur: 14 }); log('Empieza una excavación.'); render(true);
+}
+function finishDig(i) {
+  R.ruinsDone[i] = 1; R.stats.ruins++;
+  const h = W.cells[i].h;
+  let e = 2 + Math.floor(h * 4); if (has('ecos')) e = Math.round(e * 1.5);
+  add('ecos', e); floatAt(i, `+${e} Ecos`, '#19e0c0');
+  log(`Ruina: ${LORE[(R.stats.ruins - 1) % LORE.length]}`, 'l');
+  const free = Object.keys(RELICS).filter(r => !R.relics.includes(r));
+  if (free.length && (R.stats.ruins === 1 || h > .45)) {
+    const r = R.stats.ruins === 1 && free.includes('sello') ? 'sello' : free[Math.floor(h * 997) % free.length];
+    R.relics.push(r); seenDirty = true;
+    log(`Reliquia: ${RELICS[r].n}. ${RELICS[r].d}`, 'l'); flash(`Reliquia: ${RELICS[r].n}`);
+  }
+  if (!R.met.itzel && (hd(i, W.start) >= 5 || R.stats.ruins >= 3)) meet('itzel');
+  render(true);
+}
+function manual(id) {
+  const s = sett(id); if (!s) return;
+  const m = gMult() * (s.id === 0 && charOn('nayeli') ? 1.1 : 1);
+  add('comida', 2 * m); add('madera', 1 * m); add('ideas', .25);
+  floatAt(s.cell, '+2 comida +1 madera', '#ffe08a');
+}
+
+// ================= tecnologías y eras =================
+function techCost(t) { const m = (M.known[t.id] && M.perks.prisa) ? .7 : 1; const c = { ideas: Math.ceil(t.c * m * (t.e ? 1.4 : 1)) }; if (t.ecos) c.ecos = t.ecos; return c; }
+const techAvail = t => !t.soon && !has(t.id) && t.req.every(has) && (!t.needB || R.stats.bronce >= t.needB);
+function research(id) {
+  const t = TBY[id]; if (!t || !techAvail(t)) return;
+  const c = techCost(t); if (!canPay(c)) return;
+  pay(c); R.techs[id] = 1; M.known[id] = 1;
+  log(`Investigaste ${t.n}.`, 'g'); reroute(); seenDirty = true; render(true);
+}
+function checkEras() {
+  for (let e = 0; e < 3; e++) {
+    if (R.eraDone[e]) continue;
+    if (TECH.filter(t => t.e === e && !t.soon).every(t => has(t.id))) {
+      R.eraDone[e] = true; R.eraBonus++; seenDirty = true;
+      log(`Dominaste la Edad de ${ERAS[e]}: la Bruma retrocede en todo el mapa.`, 'g'); flash(`Edad de ${ERAS[e]} dominada`);
+    }
+  }
+}
+
+// ================= crisis =================
+const CRISES = {
+  fiebre: {
+    n: 'Fiebre', warnT: 25,
+    targets: () => (has('alfareria') || has('agricultura')) ? R.setts.filter(s => s.pop >= 6 && !s.sick).map(s => [s.id, (s.pop / housing(s)) * (s.b.pozo ? .35 : 1)]) : [],
+    wtxt: w => `Hay tos en ${sett(w.t).name}. Pronto llegará la fiebre.`,
+    onWarn: () => meet('remedios'),
+    acts: [{ n: 'Hervir el agua', cost: () => charOn('remedios', 2) ? {} : { madera: 15 }, mit: .5 }],
+    fire(w) {
+      const s = sett(w.t); if (!s) return null;
+      const sev = w.mit * INT().d * (charOn('remedios') ? .7 : 1) * (s.b.pozo ? .6 : 1);
+      s.sick = Math.min(s.pop - 1, Math.max(1, Math.round(s.pop * .35 * sev)));
+      const dur = 50 * (charOn('remedios') ? .7 : 1); s.sickEnd = R.t + dur;
+      let dead = (s.b.pozo || charOn('remedios', 3)) ? 0 : Math.round(sev * 1.2);
+      dead = Math.max(0, Math.min(dead, s.pop - 3)); s.pop -= dead;
+      if (R.met.remedios && Math.random() < .2) away('remedios', 40);
+      return { txt: `Fiebre en ${s.name}: ${s.sick} enfermos${dead ? `, ${dead} muertes` : ''}.`, dur };
+    },
+  },
+  incendio: {
+    n: 'Incendio', warnT: 15,
+    targets: () => R.setts.map(s => [s.id, (woodCount(s) - 3) / 10 * (s.b.brigada ? .3 : 1)]).filter(x => x[1] > 0),
+    wtxt: w => `Saltan chispas entre las chozas de ${sett(w.t).name}.`,
+    acts: [{ n: 'Cadena de cubetas', cost: () => ({ comida: 10 }), mit: .4 }],
+    fire(w) {
+      const s = sett(w.t); if (!s) return null;
+      const n = Math.max(0, Math.round((1 + Math.random()) * w.mit * INT().d * (s.b.brigada ? .3 : 1) * (charOn('tobias', 2) ? .5 : 1)));
+      const lost = [];
+      for (let k = 0; k < n; k++) {
+        const opts = Object.keys(s.b).filter(b => s.b[b] > 0 && BLD[b].wood && !(b === 'choza' && s.b.choza <= 1));
+        if (!opts.length) break;
+        const b = opts[Math.floor(Math.random() * opts.length)]; s.b[b]--; lost.push(BLD[b].n.toLowerCase());
+      }
+      s.fireEnd = R.t + 30;
+      if (R.met.tobias && Math.random() < .3) away('tobias', 50);
+      return { txt: `Incendio en ${s.name}${lost.length ? ': se perdió ' + lost.join(', ') : ', sin pérdidas'}. Producción −30 % un rato.`, dur: 30 };
+    },
+  },
+  sequia: {
+    n: 'Sequía', warnT: 25,
+    targets: () => has('agricultura') && R.setts.some(s => s.b.campo) && R.t > R.sequia ? [[0, .5]] : [],
+    wtxt: () => 'Los ríos bajan y la tierra se agrieta. Viene una sequía.',
+    acts: [],
+    fire() { const d = 90 * INT().d; R.sequia = R.t + d; return { txt: 'Sequía: los campos rinden la mitad (75 % con granero).', dur: d }; },
+  },
+  recaida: {
+    n: 'Recaída de la Bruma', warnT: 15,
+    targets: () => { const n = unanchored().length; return n >= 3 ? [[0, n / 12]] : []; },
+    wtxt: () => 'La Bruma se agita en los bordes de lo que exploraste sin anclar.',
+    acts: [{ n: 'Encender faros', cost: () => ({ madera: 30 }), mit: 0, run: () => { R.faros = R.faros.concat(unanchored()); seenDirty = true; } }],
+    fire(w) {
+      const u = unanchored(), k = Math.round(u.length * .45 * w.mit * INT().d);
+      const lost = new Set(u.sort(() => Math.random() - .5).slice(0, k));
+      R.explored = R.explored.filter(i => !lost.has(i)); seenDirty = true;
+      return { txt: `La Bruma recuperó ${k} hexágonos que habías explorado.`, dur: 6 };
+    },
+  },
+  derrumbe: {
+    n: 'Derrumbe', warnT: 15,
+    targets: () => R.posts.filter(p => ['obsidiana', 'cobre', 'estano', 'sal'].includes(p.res) && R.t > p.offEnd).map(p => [p.cell, charOn('bruno', 3) ? 0 : .25 * p.lvl]),
+    wtxt: w => `Crujidos en el puesto de ${RES[postAt(w.t).res].n.toLowerCase()}.`,
+    acts: [{ n: 'Apuntalar', cost: () => ({ madera: 25, herramientas: 4 }), mit: 0 }],
+    fire(w) { const p = postAt(w.t); if (!p) return null; const d = 60 * INT().d; p.offEnd = R.t + d; return { txt: `Derrumbe: el puesto de ${RES[p.res].n.toLowerCase()} queda cerrado.`, dur: d }; },
+  },
+  epidemia: {
+    n: 'Epidemia por las rutas', warnT: 25,
+    targets: () => has('fundicion') && R.setts.length >= 2 && R.posts.length ? [[R.setts[Math.floor(Math.random() * R.setts.length)].id, .5]] : [],
+    wtxt: w => `Llegan enfermos por la ruta a ${sett(w.t).name}. Las caravanas pueden llevar el contagio.`,
+    acts: [{ n: 'Cuarentena: cerrar rutas 45 s', cost: () => ({}), mit: 0, run: () => { R.quarantine = R.t + 45; } }],
+    fire() { for (const s of R.setts) { s.sick = Math.min(s.pop - 1, Math.max(1, Math.round(s.pop * .25 * INT().d))); s.sickEnd = R.t + 40; } return { txt: 'La epidemia viajó por las rutas: hay enfermos en todos los asentamientos.', dur: 40 }; },
+  },
+};
+function director() {
+  const C = R.cr;
+  for (const a of C.act.slice()) if (R.t >= a.end) { C.act.splice(C.act.indexOf(a), 1); add('ecos', 1); R.stats.crises++; log(`Superaste: ${CRISES[a.k].n}. Lo aprendido deja +1 Eco.`, 'g'); }
+  if (R.noCrisis) return;
+  if (C.warn) {
+    if (R.t >= C.warn.end) {
+      const w = C.warn; C.warn = null;
+      const D = CRISES[w.k], r = D.fire(w);
+      if (r) { C.act.push({ k: w.k, txt: r.txt, end: R.t + r.dur }); log(r.txt, 'w'); flash(D.n); }
+    }
+    return;
+  }
+  if (R.t < C.next) return;
+  C.next = R.t + (100 + Math.random() * 90) / INT().f;
+  const opts = [];
+  for (const k in CRISES) for (const [t, w] of CRISES[k].targets()) if (w > 0) opts.push([k, t, w]);
+  if (!opts.length) return;
+  const tot = opts.reduce((a, o) => a + o[2], 0);
+  if (Math.random() > Math.min(.9, .3 + tot * .4)) return;
+  let r = Math.random() * tot, pick = opts[0];
+  for (const o of opts) { r -= o[2]; if (r <= 0) { pick = o; break; } }
+  const D = CRISES[pick[0]];
+  C.warn = { k: pick[0], t: pick[1], end: R.t + D.warnT * (hasRelic('campana') ? 2 : 1), mit: hasRelic('campana') ? .75 : 1, used: -1, sett: ['fiebre', 'incendio', 'epidemia'].includes(pick[0]) ? pick[1] : null, post: pick[0] === 'derrumbe' ? pick[1] : null };
+  if (D.onWarn) D.onWarn();
+  log('Aviso: ' + D.wtxt(C.warn), 'w');
+}
+function crAct(n) {
+  const w = R.cr.warn; if (!w || w.used === n) return;
+  const a = CRISES[w.k].acts[n]; if (!a) return;
+  const c = a.cost(); if (!canPay(c)) return;
+  pay(c); if (a.run) a.run();
+  if (a.mit === 0) { R.cr.warn = null; add('ecos', 1); log(`Evitaste: ${CRISES[w.k].n}. +1 Eco.`, 'g'); flash('Crisis evitada'); }
+  else { w.mit *= a.mit; w.used = n; log(`${a.n}: la crisis pegará menos.`); }
+  renderBanner(true);
+}
+
+// ================= simulación =================
+function stepSett(s, dt, G) {
+  let tier = 0;
+  for (let k = TIERS.length - 1; k > 0; k--) if (TIERS[k].ok(s)) { tier = k; break; }
+  if (tier > s.tier) { log(`${s.name} ahora es ${TIERS[tier].n}.`, 'g'); floatAt(s.cell, TIERS[tier].n, '#9fe0c8'); meet('tobias'); }
+  s.tier = tier;
+  const T = TIERS[tier];
+  if (s.sick && R.t >= s.sickEnd) s.sick = 0;
+  let idle = Math.max(0, s.pop - s.sick);
+  s.w = {};
+  for (const k of JOBORDER) { const n = s.b[k] || 0; if (!n || s.paused[k]) continue; const w = Math.min(n * BLD[k].jobs, idle); s.w[k] = w; idle -= w; }
+  s.idle = idle;
+  let sat = 1;
+  const needs = Object.entries(T.needs);
+  if (needs.length) {
+    let sum = 0;
+    for (const [r, rate] of needs) { const req = s.pop * rate * dt * (r === 'vasijas' && hasRelic('cantaro') ? .5 : 1); const take = Math.min(R.res[r] || 0, req); R.res[r] = (R.res[r] || 0) - take; sum += req > 0 ? take / req : 1; }
+    sat = sum / needs.length; if (s.b.mercado) sat = Math.min(1, sat + .15);
+  }
+  s.sat = s.sat == null ? sat : s.sat + (sat - s.sat) * Math.min(1, dt * .4);
+  let m = G * (1 + T.bonus * s.sat);
+  if (s.w.fogata) m *= 1.15;
+  if (s.id === 0 && charOn('nayeli')) m *= 1.1;
+  if (R.t < s.fireEnd) m *= .7;
+  s.mult = m; s.short = {};
+  for (const k of JOBORDER) {
+    const w = s.w[k]; if (!w) continue;
+    const B = BLD[k];
+    let f = w * RF[rankOf(s, k)] * m;
+    if (k === 'campo' && R.t < R.sequia) f *= s.b.granero ? .75 : .5;
+    if (k === 'campo' && hasRelic('semilla')) f *= 1.4;
+    const metal = k === 'hornoCobre' || k === 'fundicion';
+    if ((k === 'taller' || metal) && hasRelic('engrane')) f *= 1.5;
+    if (metal && charOn('bruno')) f *= 1.25;
+    if (B.out && Object.keys(B.out).every(r => !RES[r].nocap && (R.res[r] || 0) >= capOf(r) * .97)) continue;
+    if (B.inp) {
+      const im = metal && charOn('bruno', 2) ? .75 : 1;
+      let ratio = 1;
+      for (const r in B.inp) { const need = B.inp[r] * f * dt * im; if (need > 0) ratio = Math.min(ratio, Math.max(0, (R.res[r] || 0) - reserva(r)) / need); }
+      ratio = clamp(ratio, 0, 1);
+      if (ratio < .999) for (const r in B.inp) if ((R.res[r] || 0) - reserva(r) < B.inp[r] * f * dt * im) { s.short[k] = r; break; }
+      for (const r in B.inp) R.res[r] = Math.max(0, (R.res[r] || 0) - B.inp[r] * f * dt * im * ratio);
+      f *= ratio;
+    }
+    for (const r in B.out || {}) add(r, B.out[r] * f * dt);
+    s.xp[k] = (s.xp[k] || 0) + w * dt * (s.b.escuela ? 2 : 1);
+  }
+  add('comida', idle * .15 * dt * m); add('madera', idle * .06 * dt * m);
+  let id = s.pop * .04 * T.ideas * (tier > 0 ? .4 + .6 * s.sat : 1);
+  if (has('escritura')) id *= 1.25;
+  if (s.b.mercado) id *= 1.3;
+  if (s.w.fogata) id += .06;
+  if (hasRelic('sello')) id += s.pop / 10 * .1;
+  s.ideaRate = id + ((s.w.escribas || 0) * .18 * RF[rankOf(s, 'escribas')] * m);
+  add('ideas', id * dt);
+  const eat = s.pop * .09 * dt;
+  if ((R.res.comida || 0) >= eat) { R.res.comida -= eat; s.starve = Math.max(0, s.starve - dt); }
+  else { R.res.comida = 0; s.starve += dt; if (s.starve > 14 && s.pop > 1) { s.pop--; s.starve = 0; log(`Hambre en ${s.name}: alguien se fue a la Bruma.`, 'w'); } }
+  const Hh = housing(s);
+  if (s.pop < Hh && (R.res.comida || 0) > 5 && s.starve === 0) {
+    s.grow += dt * (charOn('nayeli', 2) ? 2 : 1);
+    if (s.grow >= 10 + s.pop * .7) { s.grow = 0; s.pop++; floatAt(s.cell, '+1 habitante', '#9fe0c8'); }
+  }
+  if (tier > 0 && s.sat < .4) s.lowSat += dt; else s.lowSat = Math.max(0, s.lowSat - dt * 2);
+  if (s.lowSat > 120 && s.pop > 4) { s.pop -= 2; s.lowSat = 0; log(`Migración: dos familias dejan ${s.name} porque falta ${Object.keys(T.needs).map(r => RES[r].n.toLowerCase()).join(' y ')}.`, 'w'); }
+}
+function step(dt) {
+  R.t += dt;
+  const G = gMult();
+  for (const s of R.setts) stepSett(s, dt, G);
+  const q = R.t < R.quarantine;
+  for (const p of R.posts) {
+    const prod = R.t < p.offEnd ? 0 : PRATE[p.res] * Math.pow(2, p.lvl - 1) * G;
+    const cap = q ? 0 : routeCap(p.dist);
+    p.prod = prod; p.cap = cap; p.del = Math.min(prod, cap);
+    add(p.res, p.del * dt);
+  }
+  for (const e of R.explorers.slice()) if (R.t >= e.t0 + e.dur) {
+    R.explorers.splice(R.explorers.indexOf(e), 1);
+    reveal(e.to, exRadius()); R.stats.explored++;
+    const ru = cellsWithin(e.to, exRadius()).some(i => W.cells[i].ruin && !R.ruinsDone[i]);
+    log(ru ? 'El explorador volvió: hay una ruina a la vista.' : 'El explorador despejó la Bruma.', 'g');
+  }
+  for (const g of R.digs.slice()) if (R.t >= g.t0 + g.dur) { R.digs.splice(R.digs.indexOf(g), 1); finishDig(g.cell); }
+  checkEras();
+  if (seenDirty) computeSeen();
+  director();
+  while (R.goal < GOALS.length && GOALS[R.goal][1]()) { R.goal++; if (R.goal < GOALS.length) log('Nuevo objetivo: ' + GOALS[R.goal][0], 'w'); }
+  if (has('siderurgia') && !R.finished) { R.finished = true; showEnd(); }
+}
+
+// ================= Pliegue =================
+const canFold = () => R.stats.bronce >= 10;
+const memGain = () => Math.floor(Math.sqrt(R.stats.ideasTotal / 1500)) + R.eraDone.filter(Boolean).length;
+function fold() {
+  if (!canFold()) return;
+  const g = memGain();
+  M.mem += g; M.memTotal += g; M.pliegues++;
+  const keep = M.perks.biblioteca ? Math.floor((R.res.ecos || 0) * .25) : 0;
+  newRun(M.seedBase + M.pliegues * 7919);
+  R.res.ecos = keep;
+  saveAll(); showFold(g);
+}
+function buyPerk(k) {
+  const P = PERKS[k], l = M.perks[k] || 0;
+  if (l >= P.max || M.mem < P.cost(l)) return;
+  M.mem -= P.cost(l); M.perks[k] = l + 1;
+  if (k === 'rutas' && !R.posts.length) R.freePost = 1;
+  if (k === 'mapa') seenDirty = true;
+  saveMeta(); render(true);
+  if ($('modal').classList.contains('on') && $('perkBox')) $('perkBox').innerHTML = perksHtml();
+}
+function perksHtml() {
+  return Object.entries(PERKS).map(([k, P]) => {
+    const l = M.perks[k] || 0, c = P.cost(l), max = l >= P.max;
+    return `<div class="card"><h3>${P.n}<small>nivel ${l}/${P.max}</small></h3><p>${P.d}</p><div class="row">${max ? '<span class="cost">completo</span>' : `<button class="btn sm pri" data-act="perk" data-arg="${k}" ${M.mem < c ? 'disabled' : ''}>Comprar</button><span class="cost">${c} de Memoria</span>`}</div></div>`;
+  }).join('');
+}
+
+// ================= guardado =================
+function saveMeta() { try { localStorage.setItem(MKEY, JSON.stringify(M)); } catch (e) {} }
+function saveAll() { try { R.lastSave = Date.now(); localStorage.setItem(KEY, JSON.stringify(R, (k, v) => k[0] === '_' ? undefined : v)); saveMeta(); } catch (e) {} }
+function newRun(seed) {
+  W = genWorld(seed); R = freshRun(seed);
+  if (M.perks.rutas) R.freePost = 1;
+  terr = renderTerrain(); seenDirty = true; computeSeen();
+  for (const k in RATE) delete RATE[k];
+  prevRes = {}; prevT = 0; tSig = ''; bSig = ''; render(true);
+}
+function load() {
+  try { M = Object.assign(freshMeta(), JSON.parse(localStorage.getItem(MKEY)) || {}); } catch (e) { M = freshMeta(); }
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (r && r.v === 1 && r.seed != null) { W = genWorld(r.seed); R = Object.assign(freshRun(r.seed), r); }
+  else { W = genWorld(M.seedBase); R = freshRun(M.seedBase); if (M.perks.rutas) R.freePost = 1; }
+  computeSeen();
+}
+function hardReset() {
+  try { localStorage.removeItem(KEY); localStorage.removeItem(MKEY); } catch (e) {}
+  M = freshMeta(); saveMeta(); newRun(M.seedBase); showIntro();
+}
+
+// ================= dibujo =================
+const cv = $('map'), mctx = cv.getContext('2d');
+cv.width = MW; cv.height = MH;
+const fogC = document.createElement('canvas'); fogC.width = MW; fogC.height = MH;
+const fogX = fogC.getContext('2d'), fogImg = fogX.createImageData(MW, MH);
+const FOG = ['#3e444b', '#4a5158', '#575e65', '#666d74', '#767d83'].map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
+const FN = mkNoise(mkHash(4242));
+let terr = null, hover = null, lastFog = 0;
+const PAL = { mar: ['#1d3954', '#22425f', '#284b6a'], costa: ['#c9b27a', '#bda66c', '#d6c08a'], pradera: ['#5c8a3c', '#548236', '#679645'], selva: ['#2c5a30', '#275229', '#336636'], colina: ['#8a8450', '#7e7846', '#95905b'], monte: ['#6f6a66', '#625d59', '#7b7671'], desierto: ['#cdaa66', '#c29f5b', '#d8b773'] };
+function spr(rows, pal) { const h = rows.length, w = rows[0].length, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); rows.forEach((row, j) => [...row].forEach((ch, i) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(i, j, 1, 1); } })); return c; }
+function mkGlow(r, col) { const c = document.createElement('canvas'); c.width = c.height = r * 2; const x = c.getContext('2d'); x.fillStyle = col; for (let y = 0; y < r * 2; y++) for (let X = 0; X < r * 2; X++) { const d = Math.hypot(X - r + .5, y - r + .5) / r; if (d < 1 && BAY[(y & 3) * 4 + (X & 3)] < (1 - d) * 1.1) { x.globalAlpha = .25 + .45 * (1 - d); x.fillRect(X, y, 1, 1); } } return c; }
+const SP = {
+  tent: spr(['...T...', '..TtT..', '.TTtTT.', 'TTTdTTT'], { T: '#c9a25b', t: '#8a6a3a', d: '#2a1e16' }),
+  hut: spr(['...R...', '..RRR..', '.RrRRR.', 'RRRRRRR', '.WWDWW.', '.WWDWW.'], { R: '#b5562e', r: '#d9793f', W: '#8a6a44', D: '#2e2018' }),
+  hutN: spr(['...R...', '..RRR..', '.RrRRR.', 'RRRRRRR', '.WLDWW.', '.WWDWW.'], { R: '#b5562e', r: '#d9793f', W: '#8a6a44', D: '#2e2018', L: '#ffcf6a' }),
+  tower: spr(['S.S.S', 'SSSSS', 'SsSSS', 'SsSLS', 'SsSSS', 'SsSSS', 'SsSSS', 'SSSSS'], { S: '#8e8984', s: '#b5b0a8', L: '#ffcf6a' }),
+  ruin: spr(['.c.....c.', '.c..c..cc', '.c..c....', '.c..cc...', 'ccccccccc', 'sssssssss'], { c: '#a8a29a', s: '#5f5a56' }),
+  aro: spr(['...bbbb....', '.bbBBBBbb..', 'bB.....Bb..', 'bB......Bb.', '.b.......B.', '..........b', '.........Bb', 'b.......Bb.', 'Bb.....bB..', '.bBBBBBb...'], { b: '#3e5f7a', B: '#9fd2e8' }),
+  glow: mkGlow(13, '#ffb347'), glowS: mkGlow(6, '#ffb347'),
+  mk: {}, post: {},
+};
+for (const r in MK) {
+  SP.mk[r] = spr(['.ooo.', 'oabao', 'oaaao', '.ooo.'], { o: '#14110f', a: MK[r][0], b: MK[r][1] });
+  SP.post[r] = spr(['Pff....', 'Pf..R..', 'P..RRR.', 'P.RRRRR', 'P..WDW.', 'P..WDW.'], { P: '#3a2a1e', f: RES[r].c, R: '#7a5a3a', W: '#a8865a', D: '#2e2018' });
+}
+function renderTerrain() {
+  const c = document.createElement('canvas'); c.width = MW; c.height = MH;
+  const x = c.getContext('2d'), img = x.createImageData(MW, MH), d = img.data;
+  const H = mkHash(W.seed + 5), vn = mkNoise(H);
+  const P = {}; for (const k in PAL) P[k] = PAL[k].map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
+  for (let y = 0; y < MH; y++) for (let X = 0; X < MW; X++) {
+    const o = OWN[y * MW + X]; if (o < 0) continue;
+    const pal = P[W.cells[o].b], n = vn(X * .18, y * .18, 3) * .7 + H(X, y, 9) * .3;
+    const col = pal[n < .42 ? 1 : n > .62 ? 2 : 0];
+    const r2 = X + 1 < MW ? OWN[y * MW + X + 1] : -1, b2 = y + 1 < MH ? OWN[(y + 1) * MW + X] : -1;
+    const dk = (r2 >= 0 && r2 !== o) || (b2 >= 0 && b2 !== o) ? .84 : 1;
+    const i = (y * MW + X) * 4; d[i] = col[0] * dk; d[i + 1] = col[1] * dk; d[i + 2] = col[2] * dk; d[i + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const px = (X, Y, col) => { x.fillStyle = col; x.fillRect(X, Y, 1, 1); };
+  for (const cell of W.cells) {
+    const X = cx(cell.i), Y = cy(cell.i), Rr = k => H(cell.i, k, 41);
+    if (cell.b === 'selva' || cell.res === 'madera') { for (let t = 0; t < 4; t++) tree(x, X - 6 + Math.floor(Rr(t) * 10), Y - 5 + Math.floor(Rr(t + 9) * 6)); }
+    else if (cell.b === 'pradera') { for (let t = 0; t < 3; t++) { const tx = X - 5 + Math.floor(Rr(t) * 10), ty = Y - 3 + Math.floor(Rr(t + 5) * 7); px(tx, ty, '#7fae52'); px(tx + 1, ty - 1, '#7fae52'); } }
+    else if (cell.b === 'colina') { for (let t = 0; t < 2; t++) { const tx = X - 6 + t * 6 + Math.floor(Rr(t) * 2), ty = Y - 1 + Math.floor(Rr(t + 3) * 4); x.fillStyle = '#a49d66'; x.fillRect(tx, ty, 4, 1); x.fillRect(tx + 1, ty - 1, 2, 1); x.fillStyle = '#6b663c'; x.fillRect(tx, ty + 1, 4, 1); } }
+    else if (cell.b === 'monte') mountain(x, X, Y, cell.volc);
+    else if (cell.b === 'desierto') { x.fillStyle = '#e6c98c'; const ty = Y - 2 + Math.floor(Rr(1) * 3); x.fillRect(X - 5, ty, 4, 1); x.fillRect(X - 1, ty - 1, 3, 1); x.fillRect(X + 1, ty + 3, 4, 1); }
+    else if (cell.b === 'costa') { px(X - 3 + Math.floor(Rr(1) * 6), Y - 2 + Math.floor(Rr(2) * 4), '#e8dcb0'); px(X + 2, Y + 3, '#9a8a5a'); }
+  }
+  return c;
+}
+function tree(x, tx, ty) { x.fillStyle = '#17361d'; x.fillRect(tx, ty + 3, 3, 1); x.fillStyle = '#2f6e35'; x.fillRect(tx + 1, ty, 1, 1); x.fillRect(tx, ty + 1, 3, 2); x.fillStyle = '#4f9a4a'; x.fillRect(tx + 1, ty + 1, 1, 1); x.fillStyle = '#5a3a22'; x.fillRect(tx + 1, ty + 3, 1, 1); }
+function mountain(x, X, Y, volc) {
+  const top = Y - 5;
+  for (let j = 0; j < 8; j++) { const hw = Math.round(j * .8); for (let i = -hw; i <= hw; i++) { let col = i < 0 ? (volc ? '#5a5060' : '#9c968e') : (volc ? '#2e2a36' : '#55514d'); if (!volc && j < 2) col = i < 0 ? '#eef2f4' : '#c9d2d8'; if (volc && j === 0) col = '#ff7a3c'; x.fillStyle = col; x.fillRect(X + i, top + j, 1, 1); } }
+}
+const DAY = 180;
+function dayInfo() { const p = ((R.t / DAY) + .3) % 1; const dark = clamp((Math.cos(p * Math.PI * 2) + .15) / 1.15, 0, 1) * .62; const name = p < .2 || p > .85 ? 'noche' : p < .3 ? 'amanecer' : p < .5 ? 'mañana' : p < .7 ? 'tarde' : 'atardecer'; return { p, dark, name, day: Math.floor(R.t / DAY + .3) + 1 }; }
+function routePts(p) {
+  if (p._pts) return p._pts;
+  const a = sett(p.from).cell, x0 = cx(a), y0 = cy(a), x1 = cx(p.cell), y1 = cy(p.cell), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  const pts = []; for (let i = 0; i <= n; i++) pts.push([Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n)]);
+  return (p._pts = pts);
+}
+function drawRoute(x, p, t) {
+  const pts = routePts(p), q = R.t < R.quarantine;
+  x.fillStyle = '#2a1e12'; for (let i = 0; i < pts.length; i += 3) x.fillRect(pts[i][0], pts[i][1] + 1, 1, 1);
+  x.fillStyle = q ? '#ff7a6a' : '#d8b06a'; for (let i = 0; i < pts.length; i += 3) x.fillRect(pts[i][0], pts[i][1], 1, 1);
+  if (q || !p.del) return;
+  const k = Math.max(1, Math.min(4, Math.round(p.del * 8)));
+  for (let j = 0; j < k; j++) {
+    const f = (t * .12 * (24 / pts.length) + j / k) % 1, [X, Y] = pts[Math.floor((1 - f) * (pts.length - 1))];
+    x.fillStyle = '#1b120a'; x.fillRect(X - 1, Y - 2, 3, 3); x.fillStyle = RES[p.res].c; x.fillRect(X, Y - 1, 1, 1);
+  }
+}
+const SPOTS = [[-1, -4], [-7, -1], [4, -2], [-4, 3], [3, 3]];
+function drawSett(x, s, t, dark) {
+  const X = cx(s.cell), Y = cy(s.cell), n = Math.min(5, 1 + Math.floor(s.pop / 4));
+  if (s.id === 0) { x.drawImage(SP.aro, X + 1, Y - 17); const g = (Math.sin(t * 2) + 1) / 2; x.globalAlpha = .4 + .6 * g; x.fillStyle = '#7ff0e0'; x.fillRect(X + 1 + 5, Y - 17, 1, 1); x.fillRect(X + 1, Y - 17 + 6, 1, 1); x.globalAlpha = 1; }
+  if (s.tier >= 2) x.drawImage(SP.tower, X - 2, Y - 11);
+  const sp = s.tier === 0 ? SP.tent : (dark > .3 ? SP.hutN : SP.hut);
+  for (let k = 0; k < n; k++) { const [dx, dy] = SPOTS[k]; x.drawImage(sp, X + dx - 3, Y + dy - 3); }
+  for (let k = 0; k < 4; k++) { const ph = (t * .6 + k / 4) % 1; x.globalAlpha = 1 - ph; x.fillStyle = ph < .5 ? '#a8a39c' : '#77726c'; x.fillRect(X + SPOTS[0][0] + 1 + Math.round(Math.sin(ph * 6 + k) + ph * 3), Y + SPOTS[0][1] - 5 - Math.round(ph * 8), 1, 1); }
+  x.globalAlpha = 1;
+  if (R.t < s.fireEnd) for (let k = 0; k < 7; k++) { x.fillStyle = k % 2 ? '#ff7a3c' : '#ffd27a'; x.fillRect(X - 6 + ((k * 5 + Math.floor(t * 8)) % 12), Y - 2 - ((k * 3 + Math.floor(t * 10)) % 5), 1, 1); }
+  if (s.sick > 0) { x.fillStyle = '#a8e06a'; for (let k = 0; k < 3; k++) if (Math.floor(t * 3 + k) % 2) x.fillRect(X - 4 + k * 4, Y - 9, 1, 1); }
+  const w = R.cr.warn;
+  if (w && w.sett === s.id && Math.floor(t * 3) % 2) { x.fillStyle = '#ffc46b'; x.fillRect(X, Y - 15, 1, 3); x.fillRect(X, Y - 11, 1, 1); }
+  if (R.sel.sett === s.id) { x.fillStyle = '#3a2a1e'; x.fillRect(X + 6, Y - 9, 1, 6); x.fillStyle = '#ffc46b'; x.fillRect(X + 7, Y - 9, 2, 2); }
+}
+function outline(x, i, col) { x.fillStyle = col; const X = cx(i) - 8, Y = cy(i) - 8; for (const [a, b] of OUT) x.fillRect(X + a, Y + b, 1, 1); }
+function updateFog(t) {
+  const d = fogImg.data;
+  for (let y = 0; y < MH; y += 2) for (let X0 = 0; X0 < MW; X0 += 2) {
+    const n = FN(X0 * .035 + t * .05, y * .06 + t * .012, 1) * .7 + FN(X0 * .09 - t * .03, y * .1, 2) * .3;
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+      const X = X0 + dx, Y = y + dy; if (X >= MW || Y >= MH) continue;
+      const i = (Y * MW + X) * 4, o = OWN[Y * MW + X];
+      if (o < 0) { d[i + 3] = 0; continue; }
+      const sv = SEEN[o], bay = BAY[(Y & 3) * 4 + (X & 3)];
+      let a = 0, ci = 0;
+      if (sv === 0) { const fd = FDIST[o]; ci = clamp(Math.floor(n * 4 + bay - .5) + (fd <= 2 ? 1 : 0) - (fd >= 5 ? 1 : 0), 0, 4); a = 255; if (FRONT[o] && n < .5 && bay < .45) a = 0; }
+      else if (sv === 1 && bay < .09) { a = 210; ci = 3; }
+      d[i] = FOG[ci][0]; d[i + 1] = FOG[ci][1]; d[i + 2] = FOG[ci][2]; d[i + 3] = a;
+    }
+  }
+  fogX.putImageData(fogImg, 0, 0);
+}
+function drawMap(now) {
+  const x = mctx, t = now / 1000;
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+  x.drawImage(terr, 0, 0);
+  x.fillStyle = '#4f80a8';
+  for (const i of W.sea) if (((i * 7 + Math.floor(t * 1.5)) % 5) === 0) x.fillRect(cx(i) - 4 + ((i * 3) % 7) + (Math.floor(t * 2 + i) % 3), cy(i) - 2 + ((i * 5) % 5), 2, 1);
+  const itz = charOn('itzel', 3);
+  for (const k of W.cells) {
+    if (!k.res || postAt(k.i) || R.setts.some(s => s.cell === k.i)) continue;
+    const v = SEEN[k.i]; if (!v && !(itz && itzelSees(k.i))) continue;
+    x.globalAlpha = v ? 1 : .6; x.drawImage(SP.mk[k.res], cx(k.i) - 2, cy(k.i) + 1);
+  }
+  x.globalAlpha = 1;
+  for (const k of W.cells) {
+    if (!k.ruin || !SEEN[k.i]) continue;
+    const done = R.ruinsDone[k.i];
+    x.globalAlpha = done ? .45 : 1; x.drawImage(SP.ruin, cx(k.i) - 4, cy(k.i) - 3); x.globalAlpha = 1;
+    if (!done) { const g = Math.floor(t * 3 + k.i) % 4; if (g !== 3) { x.fillStyle = g < 2 ? '#19e0c0' : '#ff4fa0'; x.fillRect(cx(k.i) + (k.i % 3) - 1, cy(k.i) - 5, 1, 1); } }
+  }
+  for (const p of R.posts) drawRoute(x, p, t);
+  for (const p of R.posts) {
+    x.globalAlpha = R.t < p.offEnd ? .45 : 1; x.drawImage(SP.post[p.res], cx(p.cell) - 3, cy(p.cell) - 4); x.globalAlpha = 1;
+    x.fillStyle = '#ffc46b'; for (let l = 1; l < p.lvl; l++) x.fillRect(cx(p.cell) + 5, cy(p.cell) + 2 - l * 2, 1, 1);
+    if (R.cr.warn && R.cr.warn.post === p.cell && Math.floor(t * 3) % 2) { x.fillRect(cx(p.cell), cy(p.cell) - 11, 1, 3); x.fillRect(cx(p.cell), cy(p.cell) - 7, 1, 1); }
+  }
+  const dark = dayInfo().dark;
+  for (const s of R.setts) drawSett(x, s, t, dark);
+  for (const e of R.explorers) {
+    const f = clamp((R.t - e.t0) / e.dur, 0, 1), X = Math.round(cx(e.from) + (cx(e.to) - cx(e.from)) * f), Y = Math.round(cy(e.from) + (cy(e.to) - cy(e.from)) * f);
+    x.fillStyle = '#e8d8b8'; x.fillRect(X, Y - 3, 1, 1); x.fillStyle = '#4a6a7a'; x.fillRect(X, Y - 2, 1, 2); x.fillStyle = Math.floor(t * 4) % 2 ? '#ffb347' : '#ffd27a'; x.fillRect(X + 1, Y - 2, 1, 1);
+  }
+  for (const g of R.digs) if (Math.floor(t * 6) % 2) { x.fillStyle = '#ffe08a'; x.fillRect(cx(g.cell) + 3, cy(g.cell) - 5, 1, 1); }
+  if (now - lastFog > 110) { updateFog(t); lastFog = now; }
+  x.drawImage(fogC, 0, 0);
+  for (let k = 0; k < 46; k++) {
+    const X = Math.floor((FN(k, 1, 77) * MW * 3 + t * (3 + (k % 5))) % MW), Y = Math.floor((FN(k, 2, 78) * MH * 3 + Math.sin(t * .4 + k) * 6 + MH) % MH), o = OWN[Y * MW + X];
+    if (o < 0 || SEEN[o]) continue;
+    const ph = (t * .5 + k * .37) % 1; if (ph > .6) continue;
+    x.fillStyle = k % 7 ? '#7fd8cc' : '#ff9ad0'; x.globalAlpha = .35 + .5 * Math.sin(ph / .6 * Math.PI); x.fillRect(X, Y, 1, 1);
+  }
+  x.globalAlpha = 1;
+  if (dark > .02) {
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgba(40,52,110,${dark})`; x.fillRect(0, 0, MW, MH);
+    x.globalCompositeOperation = 'lighter'; x.globalAlpha = Math.min(1, dark * 1.5);
+    for (const s of R.setts) x.drawImage(SP.glow, cx(s.cell) - 13, cy(s.cell) - 14);
+    for (const p of R.posts) x.drawImage(SP.glowS, cx(p.cell) - 6, cy(p.cell) - 7);
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  }
+  if (hover != null) outline(x, hover, 'rgba(255,255,255,.55)');
+  if (R.sel.cell != null) outline(x, R.sel.cell, Math.floor(t * 2) % 2 ? '#ffc46b' : '#ff8a3d');
+}
+function scale() { return cv.getBoundingClientRect().width / MW; }
+function resize() {
+  const avail = $('mapbox').clientWidth - 4, maxH = Math.max(MH, innerHeight - 190);
+  let s = avail / MW; if (s >= 2) s = Math.floor(s);
+  if (MH * s > maxH) s = Math.max(1, maxH >= MH * 2 ? Math.floor(maxH / MH) : maxH / MH);
+  s = Math.min(s, avail / MW);
+  cv.style.width = Math.floor(MW * s) + 'px'; cv.style.height = Math.floor(MH * s) + 'px';
+}
+function floatAt(cell, txt, col) {
+  const box = $('mapbox'), s = scale();
+  if (!s) return;
+  const d = document.createElement('div'); d.className = 'float'; d.textContent = txt; d.style.color = col;
+  d.style.left = (cv.offsetLeft + cx(cell) * s) + 'px'; d.style.top = (cv.offsetTop + (cy(cell) - 14) * s) + 'px';
+  box.appendChild(d); setTimeout(() => d.remove(), 1300);
+}
+function flash(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; const box = $('toasts'); if (box.children.length >= 3) box.firstChild.remove(); box.appendChild(d); setTimeout(() => d.remove(), 2600); }
+
+// ================= interfaz =================
+let tab = 'sett', LIVE = {}, LP = 'p', LN = 0, lastSig = '', tSig = '', bSig = '';
+const L = fn => { const k = LP + (LN++); LIVE[k] = fn; return k; };
+const clearLive = p => { for (const k in LIVE) if (k[0] === p) delete LIVE[k]; };
+function setTab(t) { tab = t; document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t))); render(true); }
+function panelSig() {
+  return JSON.stringify([tab, R.sel, Object.keys(R.techs).length, R.setts.map(x => [x.id, x.pop, x.tier, x.b, x.paused, x.sick > 0]), R.posts.map(p => [p.cell, p.lvl, p.from]),
+    R.explorers.length, R.digs.length, R.relics.length, R.met, M.chars, R.stats.ruins, M.mem, M.perks, M.int, tab === 'chron' ? R.log.length : 0, canFold(),
+    tab === 'map' ? R.explored.length + R.eraBonus * 1000 : 0, R.freePost, M.plan && M.plan.from, R.confirmReset, R.eraDone]);
+}
+function render(force) {
+  const sig = panelSig();
+  if (!force && sig === lastSig) return;
+  lastSig = sig; clearLive('p'); LP = 'p';
+  const h = tab === 'sett' ? pSett() : tab === 'map' ? pMap() : tab === 'tech' ? pTech() : tab === 'people' ? pPeople() : pChron();
+  const sc = $('panel').scrollTop; $('panel').innerHTML = h; $('panel').scrollTop = sc; live();
+}
+const riskRow = (n, fn) => `<div class="status">${n}</div><div class="bar b"><i data-bar="${L(fn)}"></i></div>`;
+function pSett() {
+  const s = sett(R.sel.sett) || R.setts[0]; R.sel.sett = s.id;
+  const T = TIERS[s.tier];
+  let h = '';
+  if (R.setts.length > 1) h += `<div class="chsel">${R.setts.map(x => `<button class="btn sm ${x.id === s.id ? 'on' : ''}" data-act="selSett" data-arg="${x.id}">${esc(x.name)}</button>`).join('')}</div>`;
+  h += `<div class="card"><h3>${esc(s.name)}<small>${T.n} · ${T.p}</small></h3><div class="kv" style="margin-top:8px">
+    <div>Población<b data-live="${L(() => `${s.pop} / ${housing(s)}`)}"></b></div>
+    <div>Sin oficio<b data-live="${L(() => String(s.idle || 0))}"></b></div>
+    <div>Ideas<b data-live="${L(() => fmtR(s.ideaRate || 0))}"></b></div>
+    <div>Producción<b data-live="${L(() => '×' + (s.mult || 1).toFixed(2))}"></b></div></div>
+    <p data-live="${L(() => s.sick ? `${s.sick} enfermos no trabajan.` : s.starve > 0 ? 'No hay comida: la gente empieza a irse.' : s.pop >= housing(s) ? 'Sin vivienda libre: construye chozas para crecer.' : 'La gente llega sola si hay comida y techo.')}"></p>
+    <div class="row"><button class="btn sm" data-act="manual" data-arg="${s.id}">Recolectar a mano</button><span class="cost">o haz clic otra vez sobre el asentamiento en el mapa</span></div>
+    ${has('escritura') ? `<div class="row"><button class="btn sm" data-act="plan" data-arg="${s.id}">Guardar como plano</button><span class="cost">${M.plan ? `Plano actual: copia de ${esc(M.plan.from)}. ` : ''}Los asentamientos nuevos podrán fundarse con estos edificios. Se recuerda entre Pliegues.</span></div>` : ''}</div>`;
+  const needs = Object.keys(T.needs), nx = TIERS[s.tier + 1];
+  h += `<div class="sec">Necesidades</div><div class="card">`;
+  h += needs.length ? `<p>Cubiertas: <b data-live="${L(() => Math.round(s.sat * 100) + ' %')}"></b>. Con más necesidades cubiertas hay más producción e ideas.</p>` + needs.map(r => `<div class="status" data-live="${L(() => (R.res[r] || 0) > .3 ? `✔ ${RES[r].n}` : `✘ Falta ${RES[r].n.toLowerCase()}`)}"></div>`).join('') : '<p>Los Clanes solo piden comida.</p>';
+  if (nx) h += `<p>Siguiente nivel: <b>${nx.n}</b> — ${s.tier === 0 ? 'investiga Aldea y llega a 8 habitantes' : 'investiga Mercado, construye uno y llega a 16 habitantes'}. Pedirá ${Object.keys(nx.needs).map(r => RES[r].n.toLowerCase()).join(', ')}.</p>`;
+  h += `</div><div class="sec">Riesgos</div><div class="card">`
+    + riskRow('Hacinamiento', () => s.pop / housing(s) * 100)
+    + riskRow('Incendio', () => clamp((woodCount(s) - 3) / 10 * (s.b.brigada ? .3 : 1), 0, 1) * 100)
+    + riskRow('Fiebre', () => (has('alfareria') || has('agricultura')) ? clamp(s.pop / housing(s) * (s.b.pozo ? .35 : 1), 0, 1) * 100 : 0) + '</div>';
+  h += `<div class="sec">Construir</div>`;
+  for (const k of UIORDER) {
+    const B = BLD[k];
+    if (B.req && !has(B.req)) { const t = TBY[B.req]; if (techAvail(t)) h += `<div class="card lock"><h3>${B.n}<small>requiere ${t.n}</small></h3></div>`; continue; }
+    const n = s.b[k] || 0, c = bCost(s, k), full = k === 'choza' && n >= HUTMAX[s.tier], done = (B.one && n) || full;
+    h += `<div class="card ${n ? 'ok' : ''}"><h3>${B.n}<small>${B.one ? (n ? 'construido' : '') : (n ? '× ' + n : '')}</small></h3><p>${bDesc(k)}</p>`;
+    if (B.jobs && n) h += `<div class="status" data-live="${L(() => `${B.of}: ${(s.w && s.w[k]) || 0}/${(s.b[k] || 0) * B.jobs} · ${RANKS[rankOf(s, k)]} · ${bStatus(s, k)}`)}"></div><div class="bar j"><i data-bar="${L(() => rankProg(s, k) * 100)}"></i></div>`;
+    if (full) h += `<p class="status">No caben más chozas en un ${T.n.toLowerCase()}. ${nx ? 'Sube de nivel para crecer.' : ''}</p>`;
+    h += `<div class="row">${done ? '' : `<button class="btn sm pri" data-act="build" data-arg="${k}" data-cost='${JSON.stringify(c)}'>Construir</button><span class="cost">${costStr(c)}</span>`}${B.jobs && n ? `<button class="btn sm" data-act="pause" data-arg="${k}">${s.paused[k] ? 'Reanudar' : 'Pausar'}</button>` : ''}</div></div>`;
+  }
+  return h;
+}
+function pMap() {
+  let h = '';
+  const i = R.sel.cell;
+  if (i == null) h += `<div class="card"><h3>El mapa</h3><p>Haz clic en un hexágono. En la Bruma puedes mandar exploradores; sobre un yacimiento, construir un puesto; en una ruina, excavar; en tierra despejada, fundar un asentamiento.</p></div>`;
+  else {
+    const k = W.cells[i], sv = SEEN[i], [ns, d] = nearestSett(i), S2 = R.setts.find(s => s.cell === i), p = postAt(i);
+    h += `<div class="card"><h3>${sv ? BIOME[k.b] : 'Bruma'}<small>a ${d} de ${esc(ns.name)}</small></h3>`;
+    if (sv) h += `<p>${k.res ? `Yacimiento de <b>${RES[k.res].n.toLowerCase()}</b>.` : 'Sin yacimiento.'}${k.ruin ? (R.ruinsDone[i] ? ' Ruina excavada.' : ' Hay una <b>ruina</b>.') : ''}${sv === 1 ? ' Explorado sin anclar: la Bruma puede volver.' : ''}</p>`;
+    else h += `<p>No sabes qué hay aquí.${itzelSees(i) && k.res ? ` Itzel cree que hay ${RES[k.res].n.toLowerCase()}.` : ''}</p>`;
+    if (S2) h += `<div class="row"><button class="btn sm pri" data-act="goSett" data-arg="${S2.id}">Ver ${esc(S2.name)}</button></div>`;
+    if (!sv) {
+      const c = exCost(d), busy = R.explorers.length >= R.setts.length, far = d > exRange();
+      h += `<div class="row"><button class="btn sm pri" data-act="explore" data-arg="${i}" ${busy || far ? 'disabled' : `data-cost='${JSON.stringify(c)}'`}>Explorar</button><span class="cost">${far ? `Fuera de alcance: tus exploradores llegan a ${exRange()} hexágonos.` : busy ? 'Todos tus exploradores están fuera.' : costStr(c) + ` · ${Math.round(exDur(d))} s · despeja radio ${exRadius()}`}</span></div>`;
+    }
+    if (p) {
+      h += `<p>Puesto nivel ${p.lvl}: produce <b data-live="${L(() => fmt(p.prod || 0) + '/s')}"></b> y llegan <b data-live="${L(() => fmt(p.del || 0) + '/s')}"></b> por ruta ${routeName()} desde ${esc(sett(p.from).name)} (${p.dist} hexágonos).</p>
+        <p class="status" data-live="${L(() => R.t < p.offEnd ? 'Cerrado por derrumbe.' : R.t < R.quarantine ? 'Ruta cerrada por cuarentena.' : (p.prod > p.cap + 1e-6 ? `Ruta saturada: llega ${fmt(p.cap)}/s de ${fmt(p.prod)}/s. Mejora el transporte o funda un asentamiento más cerca.` : 'La ruta da abasto.'))}"></p>`;
+      if (p.lvl < 3) { const c = upCost(p); h += `<div class="row"><button class="btn sm pri" data-act="upPost" data-arg="${i}" data-cost='${JSON.stringify(c)}'>Mejorar a nivel ${p.lvl + 1}</button><span class="cost">${costStr(c)} · producción ×2</span></div>`; }
+    } else if (sv && k.res && !S2) {
+      const why = canPostHere(i);
+      if (why && why !== 'no') h += `<p class="status bad">${why}</p>`;
+      else if (!why) { const c = postCost(k.res, d); h += `<div class="row"><button class="btn sm pri" data-act="post" data-arg="${i}" data-cost='${JSON.stringify(c)}'>Construir puesto</button><span class="cost">${R.freePost ? 'gratis por Rutas conocidas' : costStr(c)} · ${PRATE[k.res]}/s; la ruta lleva hasta ${fmt(routeCap(d))}/s</span></div>`; }
+    }
+    if (sv && k.ruin && !R.ruinsDone[i]) {
+      const g = R.digs.find(g => g.cell === i);
+      if (g) h += `<p>Excavando… <b data-live="${L(() => mmss(g.t0 + g.dur - R.t))}"></b></p>`;
+      else { const c = digCost(); h += `<div class="row"><button class="btn sm pri" data-act="dig" data-arg="${i}" data-cost='${JSON.stringify(c)}'>Excavar ruina</button><span class="cost">${costStr(c)} · 14 s · Ecos y quizá una reliquia</span></div>`; }
+    }
+    if (sv && !S2 && !p && k.b !== 'mar') {
+      const why = canFound(i);
+      if (!why) {
+        h += `<div class="sec">Fundar aquí: elige el perfil de los colonos</div>`;
+        const ids = Object.keys(PERFILES).filter(perfilOk);
+        if (perfilOk('plano')) ids.push('plano');
+        for (const pid of ids) {
+          const c = foundCostP(pid), P = PERFILES[pid], b = perfilB(pid);
+          h += `<div class="card"><h3>${pid === 'plano' ? 'Tu plano' : P.n}<small>${pid === 'plano' ? 'copia de ' + esc(M.plan.from) : ''}</small></h3><p>${P ? P.d + ' ' : ''}Llega con: ${planTxt(b)}.</p><div class="row"><button class="btn sm pri" data-act="found" data-arg="${i}" data-p="${pid}" data-cost='${JSON.stringify(c)}'>Fundar</button><span class="cost">${costStr(c)}</span></div></div>`;
+        }
+        const next = Object.values(PERFILES).find(P => !has(P.req));
+        h += `<p class="cost">${next ? `Investiga ${TBY[next.req].n} para desbloquear el perfil «${next.n}».` : ''}${!has('escritura') ? ' Con Escritura puedes guardar un asentamiento como plano y fundar copias.' : ''}</p>`;
+      }
+      else if (has('campamento')) h += `<p class="cost">Fundar aquí: ${why}</p>`;
+    }
+    h += `</div>`;
+  }
+  h += `<div class="sec">Logística</div><div class="card"><p>Rutas: <b>${routeName()}</b>, alcance ${routeRange()} hexágonos. Exploradores: alcance ${exRange()}, <b data-live="${L(() => `${R.explorers.length}/${R.setts.length}`)}"></b> fuera.</p></div>`;
+  h += R.posts.length ? R.posts.map(p => `<div class="card"><h3>${RES[p.res].n}<small>nivel ${p.lvl} · ${p.dist} hex de ${esc(sett(p.from).name)}</small></h3><div class="status" data-live="${L(() => `llegan ${fmt(p.del || 0)}/s de ${fmt(p.prod || 0)}/s` + (p.prod > p.cap + 1e-6 ? ' · ruta saturada' : ''))}"></div><div class="bar"><i data-bar="${L(() => p.prod ? p.del / p.prod * 100 : 0)}"></i></div><div class="row"><button class="btn sm" data-act="selCell" data-arg="${p.cell}">Ver en el mapa</button></div></div>`).join('') : '<p class="cost">Aún no tienes puestos. Busca un yacimiento: los puntos de color del mapa.</p>';
+  return h;
+}
+function pTech() {
+  let h = `<p class="cost">Ideas <b data-live="${L(() => fmt(R.res.ideas || 0))}"></b> (<span data-live="${L(() => fmtR(RATE.ideas || 0))}"></span>) · Ecos <b data-live="${L(() => fmt(R.res.ecos || 0))}"></b>. Investigar todo lo de una era la domina y hace retroceder la Bruma.</p>`;
+  for (let e = 0; e < 4; e++) {
+    h += `<div class="sec">Edad de ${ERAS[e]}${R.eraDone[e] ? ' · dominada' : ''}</div>`;
+    for (const t of TECH.filter(t => t.e === e)) {
+      if (t.soon) { h += `<div class="card lock"><h3>${t.n}<small>más adelante</small></h3></div>`; continue; }
+      const done = has(t.id), miss = t.req.filter(r => !has(r)).map(r => TBY[r].n), c = techCost(t);
+      if (t.needB && R.stats.bronce < t.needB) miss.push(fmt(t.needB) + ' de bronce fundido');
+      h += `<div class="card ${done ? 'ok' : miss.length ? 'lock' : ''}"><h3>${t.n}<small>${done ? 'investigada' : miss.length ? 'requiere ' + miss.join(', ') : ''}</small></h3><p>${t.d}</p>${done || miss.length ? '' : `<div class="row"><button class="btn sm pri" data-act="tech" data-arg="${t.id}" data-cost='${JSON.stringify(c)}'>Investigar</button><span class="cost">${costStr(c)}${M.known[t.id] && M.perks.prisa ? ' · la recuerdas' : ''}</span></div>`}</div>`;
+    }
+  }
+  return h;
+}
+function oficiosTxt() {
+  const out = [];
+  for (const k of JOBORDER) {
+    let w = 0; const r = [0, 0, 0];
+    for (const s of R.setts) if (s.b[k] && s.w) { const v = s.w[k] || 0; w += v; r[rankOf(s, k)] += v; }
+    if (w) out.push(`${BLD[k].of}: ${w} (${r.map((v, j) => v ? `${v} ${v > 1 ? RANKP[j] : RANKS[j].toLowerCase()}` : '').filter(Boolean).join(', ')})`);
+  }
+  return out.join(' · ') || 'Nadie tiene oficio todavía.';
+}
+function pPeople() {
+  let h = '<div class="sec">Personajes clave</div>';
+  for (const id in CHARS) {
+    const C = CHARS[id], lv = M.chars[id] || 1;
+    if (!R.met[id]) { h += `<div class="card lock"><div class="who"><span class="por q">?</span><div><h3>${M.chars[id] ? C.n : 'Alguien'}</h3><p>${C.hint}</p></div></div></div>`; continue; }
+    const up = lv < 3 ? { ecos: [0, 0, 4, 9][lv + 1] } : null;
+    h += `<div class="card"><div class="who"><span class="por" style="background-position:-${C.sp * 48}px 0" aria-hidden="true"></span><div><h3>${C.n}<small>nivel ${lv}</small></h3><p>${C.r} · <span data-live="${L(() => (R.away[id] || 0) > R.t ? `ausente ${mmss(R.away[id] - R.t)}` : 'presente')}"></span></p></div></div><ol class="lv">${C.lv.map((x, j) => `<li class="${j < lv ? 'on' : ''}">${x}</li>`).join('')}</ol>${up ? `<div class="row"><button class="btn sm pri" data-act="upChar" data-arg="${id}" data-cost='${JSON.stringify(up)}'>Subir a nivel ${lv + 1}</button><span class="cost">${costStr(up)}</span></div>` : ''}</div>`;
+  }
+  h += `<div class="sec">Oficios</div><div class="card"><p>Suben de rango con la experiencia: aprendiz (60 %), oficial (100 %) y maestro (140 %, requiere casa de oficios).</p><p class="status" data-live="${L(oficiosTxt)}"></p></div>`;
+  h += '<div class="sec">Reliquias</div>' + (R.relics.length ? R.relics.map(r => `<div class="card"><h3>${RELICS[r].n}</h3><p>${RELICS[r].d}</p></div>`).join('') : '<p class="cost">Salen de las ruinas.</p>');
+  return h;
+}
+const clockOf = t => { const s = Math.floor(t); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function pChron() {
+  let h = '<div class="card"><h3>El Pliegue</h3>';
+  h += canFold() ? `<p>Puedes plegar el tiempo: empiezas en un mundo nuevo y conservas la Memoria. Ganarías <b>${memGain()}</b> de Memoria.</p><div class="row"><button class="btn pri" data-act="fold">Plegar el tiempo</button></div>`
+    : `<p>Funde 10 de bronce para poder plegar el tiempo: <b data-live="${L(() => fmt(R.stats.bronce) + ' / 10')}"></b>.</p>`;
+  h += `</div><div class="sec">Memoria: ${M.mem} para gastar</div>` + perksHtml();
+  h += `<div class="sec">Crónica</div><ul class="log">${R.log.slice(0, 60).map(e => `<li class="${e.c || ''}"><time>${clockOf(e.t)}</time>${esc(e.txt)}</li>`).join('')}</ul>`;
+  h += `<div class="sec">Partida</div><div class="card"><p>Crisis: ${Object.entries(INTS).map(([k, v]) => `<button class="btn sm ${M.int === k ? 'on' : ''}" data-act="int" data-arg="${k}">${v.n}</button>`).join(' ')}</p><p>Pliegues: ${M.pliegues} · ideas totales: ${fmt(R.stats.ideasTotal)} · crisis superadas: ${R.stats.crises} · ruinas: ${R.stats.ruins}</p><div class="row"><button class="btn sm" data-act="save">Guardar</button>${R.confirmReset ? '<button class="btn sm pri" data-act="reset2">Sí, borrar todo</button><button class="btn sm" data-act="reset0">Cancelar</button>' : '<button class="btn sm" data-act="reset">Borrar progreso</button>'}</div></div>`;
+  return h;
+}
+function renderBanner(force) {
+  const w = R.cr.warn;
+  const sig = JSON.stringify([w && [w.k, w.t, w.used], R.cr.act.map(a => a.k + a.end), R.t < R.quarantine]);
+  if (!force && sig === bSig) return;
+  bSig = sig; clearLive('b'); LP = 'b';
+  let h = '';
+  if (w) { const D = CRISES[w.k]; h += `<div class="warn" role="alert"><span><b>${D.n}</b> · ${esc(D.wtxt(w))} <span class="t" data-live="${L(() => mmss(w.end - R.t))}"></span></span>${D.acts.map((a, n) => w.used === n ? '' : `<button class="btn sm pri" data-act="cr" data-arg="${n}" data-cost='${JSON.stringify(a.cost())}'>${a.n}${Object.keys(a.cost()).length ? ' · ' + costPlain(a.cost()) : ''}</button>`).join('')}</div>`; }
+  for (const a of R.cr.act) h += `<div class="act">${esc(a.txt)} <span data-live="${L(() => mmss(a.end - R.t))}"></span></div>`;
+  if (R.t < R.quarantine) h += `<div class="act">Cuarentena: rutas cerradas <span data-live="${L(() => mmss(R.quarantine - R.t))}"></span></div>`;
+  $('banner').innerHTML = h; LP = 'p'; live();
+}
+function renderTop() {
+  const keys = RORDER.filter(r => R.ever[r]), sig = keys.join();
+  if (sig !== tSig) {
+    tSig = sig; clearLive('t'); LP = 't';
+    $('resbar').innerHTML = keys.map(r => `<div class="res" data-res="${r}" title="${RES[r].n}: ${SRC[r]}"><i style="background:${RES[r].c}"></i>${RES[r].n} <b data-live="${L(() => fmt(R.res[r] || 0))}"></b>${RES[r].nocap ? '' : `<small data-live="${L(() => '/' + fmt(capOf(r)))}"></small>`}<small data-live="${L(() => fmtR(RATE[r] || 0))}"></small></div>`).join('');
+    LP = 'p';
+  }
+  document.querySelectorAll('.res[data-res]').forEach(el => { const r = el.dataset.res; el.classList.toggle('full', !RES[r].nocap && (R.res[r] || 0) >= capOf(r) - .5); });
+  const di = dayInfo();
+  $('eraChip').textContent = 'Edad de ' + ERAS[Math.min(3, R.eraDone.filter(Boolean).length)];
+  $('clock').textContent = `Día ${di.day} · ${di.name}`;
+  $('memChip').textContent = `Memoria ${M.mem} · Pliegues ${M.pliegues}`;
+  $('goal').textContent = R.goal < GOALS.length ? GOALS[R.goal][0] : 'Rebanada completa. Sigue creciendo o pliega el tiempo.';
+  $('bd-tech').textContent = TECH.filter(t => techAvail(t) && canPay(techCost(t))).length || '';
+  $('bd-map').textContent = W.cells.filter(k => k.ruin && SEEN[k.i] && !R.ruinsDone[k.i] && !R.digs.some(g => g.cell === k.i)).length || '';
+  $('bd-chron').textContent = canFold() ? '!' : '';
+}
+function live() {
+  document.querySelectorAll('[data-live]').forEach(el => { const f = LIVE[el.dataset.live]; if (f) { const v = String(f()); if (el.textContent !== v) el.textContent = v; } });
+  document.querySelectorAll('[data-bar]').forEach(el => { const f = LIVE[el.dataset.bar]; if (f) el.style.width = clamp(+f() || 0, 0, 100) + '%'; });
+  document.querySelectorAll('[data-cost]').forEach(b => { try { b.disabled = !canPay(JSON.parse(b.dataset.cost)); } catch (e) {} });
+  document.querySelectorAll('[data-need]').forEach(s => s.classList.toggle('no', (R.res[s.dataset.need] || 0) < +s.dataset.v));
+}
+function tipHtml(i) {
+  const k = W.cells[i], sv = SEEN[i], s = R.setts.find(s => s.cell === i);
+  if (s) return `<b>${esc(s.name)}</b> · ${TIERS[s.tier].n}<br>${s.pop} habitantes. ${R.sel.sett === s.id ? 'Clic para recolectar a mano.' : 'Clic para seleccionar.'}`;
+  if (!sv) return `<b>Bruma</b><br>${nearestSett(i)[1] <= exRange() ? 'Clic para ver si puedes explorar.' : 'Demasiado lejos para explorar.'}`;
+  const p = postAt(i);
+  let t = `<b>${BIOME[k.b]}</b>${k.res ? ' · ' + RES[k.res].n : ''}`;
+  if (p) t += `<br>Puesto nivel ${p.lvl}: llegan ${fmt(p.del || 0)}/s`;
+  else if (k.res) t += '<br>Clic para construir un puesto.';
+  if (k.ruin) t += R.ruinsDone[i] ? '<br>Ruina excavada' : '<br><b style="color:#19e0c0">Ruina</b>: clic para excavar.';
+  if (sv === 1) t += '<br><i>Explorado sin anclar</i>';
+  return t;
+}
+function openModal(h) { $('mbox').innerHTML = h; $('modal').classList.add('on'); const b = $('mbox').querySelector('button'); if (b) b.focus(); }
+function closeModal() { $('modal').classList.remove('on'); }
+function showIntro() {
+  openModal(`<h2>Cronoforja</h2><p class="cost">Atlas vivo · rebanada jugable, de la Edad de Piedra a la del Bronce</p>
+  <p>En el futuro, una máquina para doblar el tiempo falló. La onda de esa falla, <b>la Fractura</b>, viajó hacia atrás y borró la historia: el mundo quedó cubierto de <b>Bruma</b> y la gente vaga sin pasado.</p>
+  <p>Solo un valle se salvó: <b>el Ojo</b>. Guía a su gente, explora, funda asentamientos y trae de lejos lo que no hay cerca. Cada era que dominas hace retroceder la Bruma.</p>
+  <p><b>¿Qué tan duras quieres las crisis?</b></p><div class="row">${Object.entries(INTS).map(([k, v]) => `<button class="btn ${k === 'normal' ? 'pri' : ''}" data-act="start" data-arg="${k}">${v.n}</button>`).join('')}</div>
+  <p class="cost" style="margin-top:12px">Consejo: haz clic en el Ojo para recolectar a mano. Con ×3 y ×10 el tiempo corre más rápido.</p>`);
+}
+function showFold(g) {
+  R.foldShown = 1;
+  openModal(`<h2>El tiempo se pliega</h2><p>El mundo que construiste se deshace en Bruma, pero algo queda: ganaste <b>${g}</b> de Memoria. Los personajes que conociste volverán y te recordarán.</p><p class="cost">Memoria disponible: ${M.mem}</p><div id="perkBox">${perksHtml()}</div><div class="row"><button class="btn pri" data-act="close">Despertar en el mundo nuevo</button></div>`);
+}
+function showEnd() {
+  openModal(`<h2>Fin de la rebanada</h2><p>Llegaste a la Edad del Hierro. Aquí termina este demo: lo que sigue (vapor, electricidad, la IA y la Cronoforja) está en la propuesta de diseño.</p><div class="card"><p>Tiempo jugado: ${clockOf(R.t)} · asentamientos: ${R.setts.length} · puestos: ${R.posts.length} · ruinas: ${R.stats.ruins} · crisis superadas: ${R.stats.crises} · Pliegues: ${M.pliegues}</p></div><div class="row"><button class="btn pri" data-act="close">Seguir jugando</button></div>`);
+}
+function legend() { $('legend').innerHTML = Object.keys(MK).map(r => `<span><i style="background:${MK[r][0]}"></i>${RES[r].n}</span>`).join('') + '<span><i style="background:#19e0c0"></i>Ruina</span><span><i style="background:#5b6268"></i>Bruma</span><span><i style="background:#d8b06a"></i>Ruta</span>'; }
+
+// ================= eventos =================
+document.addEventListener('click', e => {
+  const tb = e.target.closest('.tab'); if (tb) { setTab(tb.dataset.tab); return; }
+  const sp = e.target.closest('[data-speed]'); if (sp) { speed = +sp.dataset.speed; document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('on', b === sp)); return; }
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act, g = b.dataset.arg;
+  switch (a) {
+    case 'build': build(R.sel.sett, g); break;
+    case 'pause': { const s = sett(R.sel.sett); s.paused[g] = !s.paused[g]; render(true); break; }
+    case 'selSett': R.sel.sett = +g; R.sel.cell = sett(+g).cell; render(true); break;
+    case 'goSett': R.sel.sett = +g; setTab('sett'); break;
+    case 'manual': manual(+g); break;
+    case 'explore': explore(+g); break;
+    case 'post': buildPost(+g); break;
+    case 'upPost': upgradePost(+g); break;
+    case 'dig': dig(+g); break;
+    case 'found': found(+g, b.dataset.p); break;
+    case 'plan': savePlan(+g); break;
+    case 'selCell': R.sel.cell = +g; render(true); break;
+    case 'tech': research(g); break;
+    case 'upChar': { const lv = M.chars[g] || 1; if (lv >= 3) break; const c = { ecos: [0, 0, 4, 9][lv + 1] }; if (!canPay(c)) break; pay(c); M.chars[g] = lv + 1; log(`${CHARS[g].n} sube a nivel ${lv + 1}.`, 'g'); saveMeta(); render(true); break; }
+    case 'fold': fold(); break;
+    case 'perk': buyPerk(g); break;
+    case 'int': M.int = g; saveMeta(); render(true); break;
+    case 'save': saveAll(); flash('Guardado'); break;
+    case 'reset': R.confirmReset = 1; render(true); break;
+    case 'reset0': R.confirmReset = 0; render(true); break;
+    case 'reset2': hardReset(); break;
+    case 'cr': crAct(+g); break;
+    case 'close': closeModal(); render(true); break;
+    case 'start': M.intro = true; M.int = g || 'normal'; saveMeta(); closeModal(); render(true); break;
+  }
+});
+function cellAt(e) { const r = cv.getBoundingClientRect(); const X = Math.floor((e.clientX - r.left) * MW / r.width), Y = Math.floor((e.clientY - r.top) * MH / r.height); if (X < 0 || Y < 0 || X >= MW || Y >= MH) return -1; return OWN[Y * MW + X]; }
+cv.addEventListener('mousemove', e => {
+  const i = cellAt(e); hover = i >= 0 ? i : null;
+  const tip = $('tip'); if (hover == null) { tip.style.display = 'none'; return; }
+  tip.innerHTML = tipHtml(i); tip.style.display = 'block';
+  const br = $('mapbox').getBoundingClientRect(); let lx = e.clientX - br.left + 14, ly = e.clientY - br.top + 14;
+  if (lx > br.width - 260) lx -= 280; if (ly > br.height - 90) ly -= 100;
+  tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+});
+cv.addEventListener('mouseleave', () => { hover = null; $('tip').style.display = 'none'; });
+cv.addEventListener('click', e => {
+  const i = cellAt(e); if (i < 0) return;
+  const s = R.setts.find(s => s.cell === i);
+  if (s) { if (R.sel.sett === s.id && R.sel.cell === i) manual(s.id); R.sel.sett = s.id; R.sel.cell = i; if (tab !== 'sett') setTab('sett'); else render(true); return; }
+  R.sel.cell = i; if (tab !== 'map') setTab('map'); else render(true);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('modal').classList.contains('on') && M.intro && !$('mbox').querySelector('[data-act="start"]')) closeModal();
+  if (e.target.closest('input,textarea') || $('modal').classList.contains('on')) return;
+  const tabs = ['sett', 'map', 'tech', 'people', 'chron'], n = +e.key;
+  if (n >= 1 && n <= 5) setTab(tabs[n - 1]);
+});
+addEventListener('resize', resize);
+addEventListener('beforeunload', saveAll);
+
+// ================= arranque =================
+(() => { const x = $('logo').getContext('2d'), px = (a, b, c) => { x.fillStyle = c; x.fillRect(a, b, 1, 1); }; for (let a = 0; a < Math.PI * 2; a += .04) { if (a > 5.3) continue; px(Math.round(8 + Math.cos(a) * 6), Math.round(8 + Math.sin(a) * 6), a < 1.3 ? '#9fc0d8' : '#4f5a78'); } px(8, 8, '#ffe08a'); px(8, 7, '#ff8a3d'); px(7, 8, '#ff8a3d'); px(9, 8, '#ff8a3d'); px(8, 9, '#ff8a3d'); })();
+let speed = 1, last = performance.now(), lastLive = 0, lastSaveT = performance.now(), prevRes = {}, prevT = 0;
+const RATE = {};
+load();
+terr = renderTerrain();
+{ const away = Math.min(1800, (Date.now() - (R.lastSave || Date.now())) / 1000); if (R.t > 0 && away > 10) { R.noCrisis = 1; let left = away; while (left > 0) { const h = Math.min(1, left); step(h); left -= h; } R.noCrisis = 0; log(`Mientras no estabas pasaron ${mmss(away)} en el mundo.`, 'g'); } }
+legend(); resize(); render(true); renderTop();
+if (!M.intro) showIntro();
+function frame(now) {
+  let dt = (now - last) / 1000; last = now; if (dt > .5) dt = .5;
+  if (!$('modal').classList.contains('on')) { let g = dt * speed; while (g > 0) { const h = Math.min(.25, g); step(h); g -= h; } }
+  if (seenDirty) computeSeen();
+  drawMap(now);
+  if (now - lastLive > 250) { lastLive = now; render(false); renderBanner(false); renderTop(); live(); }
+  if (R.t - prevT >= 1 || R.t < prevT) { const span = Math.max(1e-6, R.t - prevT); for (const r of RORDER) { const d = ((R.res[r] || 0) - (prevRes[r] == null ? (R.res[r] || 0) : prevRes[r])) / span; RATE[r] = RATE[r] == null ? d : RATE[r] * .5 + d * .5; prevRes[r] = R.res[r] || 0; } prevT = R.t; }
+  if (now - lastSaveT > 5000) { saveAll(); lastSaveT = now; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
